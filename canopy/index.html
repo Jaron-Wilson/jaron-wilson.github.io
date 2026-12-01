@@ -118,6 +118,11 @@
   .hud-st b { font-size: 17px; font-variant-numeric: tabular-nums; }
   .osm-note { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10.5px; line-height: 1.3; color: rgba(255,255,255,.78); background: rgba(10,12,14,.55); padding: 3px 8px; }
   .osm-note a { color: #cfe2ff; }
+  .hud-key { right: 8px; bottom: 26px; display: grid; gap: 3px; font-size: 12px; color: #e6e9ee; background: rgba(20,22,26,.72); border-radius: 10px; padding: 5px 9px; }
+  .hud-key span { display: flex; align-items: center; gap: 6px; }
+  .hud-key i { display: inline-block; width: 18px; height: 5px; border-radius: 3px; }
+  .key-ahead { background: #1f5fbf; } .key-done { background: #9cc0f5; opacity: .6; }
+  .cd-key { position: absolute; left: 8px; top: 8px; right: auto; bottom: auto; z-index: 800; box-shadow: 0 1px 4px rgba(0,0,0,.25); color: #1d2026; background: rgba(255,255,255,.88); text-shadow: none; }
   .hive { display: grid; gap: 8px; align-content: start; }
   @media (max-width: 759px) { .hive { grid-template-columns: minmax(0, 210px) 1fr; align-items: center; } }
   .hive svg { width: 100%; height: auto; display: block; max-width: 250px; margin: 0 auto; }
@@ -301,7 +306,6 @@
                 <linearGradient id="gl-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6d8" stop-opacity=".16"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>
               </defs>
               <g id="world"></g>
-              <g id="speedlines" stroke="#e8eef8" stroke-linecap="round"></g>
               <g id="car"></g>
             </svg>
             <div class="hud hud-spd">
@@ -316,6 +320,7 @@
                 <text x="60" y="73" text-anchor="middle" font-size="15" font-weight="600" fill="#eef0f3" id="h-rpm">0</text><text x="60" y="83" text-anchor="middle" font-size="8.5" fill="#8b919c" letter-spacing="1">RPM</text></svg>
             </div>
             <div class="hud hud-st"><svg viewBox="-30 -30 60 60" aria-hidden="true"><g id="h-wheel"><g class="wh"><circle r="25" fill="none" stroke="#c9ced6" stroke-width="5"/><path d="M-25 2 H25 M0 2 V25" stroke="#c9ced6" stroke-width="5"/><circle cy="-25" r="4" fill="#f39c3c"/></g></g></svg><div><div class="lbl">Steering</div><b id="h-steer">0&deg;</b></div></div>
+            <div class="hud hud-key" aria-hidden="true"><span><i class="key-ahead"></i>Route ahead</span><span><i class="key-done"></i>Driven</span></div>
             <div class="osm-note">Road: demo route at Liberty University (illustrative). Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
           </div>
           <div class="panel hive">
@@ -333,6 +338,7 @@
           <div class="cd-map">
             <div class="cd-mapbox">
               <div id="map" aria-label="Map of the demo route at Liberty University"></div>
+              <div class="hud hud-key cd-key" aria-hidden="true"><span><i class="key-ahead"></i>Route ahead</span><span><i class="key-done"></i>Driven</span></div>
               <div class="cd-spd">
                 <div class="row"><svg class="arrow" id="dl-l" viewBox="0 0 24 24" aria-label="left turn signal"><path d="M2 12l9-8v5h11v6H11v5z"/></svg><div class="n" id="d-mph">0</div><svg class="arrow" id="dl-r" viewBox="0 0 24 24" aria-label="right turn signal"><path d="M22 12l-9-8v5H2v6h11v5z"/></svg></div>
                 <div class="u">MPH <span class="chip">D</span> <span class="chip brk" id="d-brkchip">BRAKE</span></div>
@@ -445,7 +451,7 @@
     <h2>The dashboard</h2>
     <p>CarDash is an Android app on a tablet mounted in the car. It reads the decoded CAN straight from the board and talks to the Pi for recording, cameras and status: a map with the speed card on the left, and RPM, steering, pedals and trip numbers on the right. The <a href="#replay" id="open-dash">Dashboard tab in the replay</a> draws the same layout live in your browser from the real CAN clip.</p>
     <figure class="shot">
-      <a class="shotlink" href="#replay" id="open-dash-img"><img src="img/dash-live-800.webp" srcset="img/dash-live-800.webp 800w, img/dash-live-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="417" loading="lazy" alt="The live dashboard view at the stop: 0 mph with the left signal on and the brake at 28 percent, about 550 rpm, steering +3 degrees, and the car marker on the demo route at Liberty University."><span>Open it live</span></a>
+      <a class="shotlink" href="#replay" id="open-dash-img"><img src="img/dash-live-800.webp" srcset="img/dash-live-800.webp 800w, img/dash-live-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="418" loading="lazy" alt="The live dashboard view at the stop: 0 mph with the left signal on and the brake at 28 percent, about 550 rpm, steering +3 degrees, and the car marker on the demo route at Liberty University, with the route ahead drawn dark and the part already driven drawn light."><span>Open it live</span></a>
       <figcaption>The live dashboard, stopped at the light with the left signal on. Map: demo route at Liberty University (illustrative), &copy; OpenStreetMap contributors.</figcaption>
     </figure>
     <details class="old">
@@ -453,11 +459,11 @@
       <p style="font-size:15px;color:var(--muted)">Two builds of the Android app with demo values. The map area is blank because no map tiles had loaded when these were captured.</p>
       <div class="cols">
         <figure class="shot">
-          <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="CarDash current tablet layout with demo values: 37 mph in D4 with SPORT, speed limit 45 seen by the camera, gas 22 percent, brake 0, cruise ready at 45, 2,150 rpm, steering 4 degrees.">
+          <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash current tablet layout with demo values: 37 mph in D4 with SPORT, speed limit 45 seen by the camera, gas 22 percent, brake 0, cruise ready at 45, 2,150 rpm, steering 4 degrees.">
           <figcaption>Today: speed, turn signals, gear, the speed limit the camera saw, pedals, cruise, RPM and steering.</figcaption>
         </figure>
         <figure class="shot">
-          <img src="img/cardash-v1-800.webp" srcset="img/cardash-v1-800.webp 800w, img/cardash-v1-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="The first CarDash version, waiting for the Pi hub and GPS, with empty gas, brake, RPM, steering and cruise tiles.">
+          <img src="img/cardash-v1-800.webp" srcset="img/cardash-v1-800.webp 800w, img/cardash-v1-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="The first CarDash version, waiting for the Pi hub and GPS, with empty gas, brake, RPM, steering and cruise tiles.">
           <figcaption>Version 1: the same signals, waiting for the Pi and GPS.</figcaption>
         </figure>
       </div>
@@ -554,10 +560,16 @@
     var o = SC.origin;
     return [o[0] + p[1] / 110540, o[1] + p[0] / (111320 * Math.cos(o[0] * Math.PI / 180))];
   }
+  function splitRoute(d) { // [driven points, points still ahead], both ending/starting at the car
+    var p = routeAt(d), a = [], b = [p];
+    for (var j = 0; j < RP.length; j++) (RCUM[j] < d ? a : b).push(RP[j]);
+    a.push(p);
+    return [a, b];
+  }
   function pd(pts, close) { return "M" + pts.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + (close ? "Z" : ""); }
 
   // ---------- car view ----------
-  var cvScale = 10, carY = 60, world, carG, wheelsF = [], brakeLit = [], brakeGlow, blinkL = [], blinkR = [], speedLines = [];
+  var cvScale = 10, carY = 60, world, carG, wheelsF = [], brakeLit = [], brakeGlow, blinkL = [], blinkR = [], pathDone, pathAhead;
   function buildScene() {
     world = $("world");
     var g = el("g", {}, world);
@@ -579,12 +591,10 @@
     var s0 = routeAt(cum[240] + 3.4), h = headingAt(cum[240] + 3.4), nx = Math.sin(h), ny = -Math.cos(h);
     el("line", { x1: s0[0] - nx * 1.8, y1: s0[1] - ny * 1.8, x2: s0[0] + nx * 1.8, y2: s0[1] + ny * 1.8, stroke: "#eef0f3", "stroke-width": .5 }, g);
 
-    // speed lines (screen space)
-    var sl = $("speedlines");
-    for (var k = 0; k < 10; k++) {
-      var side = k % 2 ? 1 : -1, x = side * (30 + ((k * 29) % 90));
-      speedLines.push({ e: el("line", { x1: x, x2: x, y1: 0, y2: 0, "stroke-width": 1.4 }, sl), off: (k * 97) % 400 });
-    }
+    // the route in the car's lane: dark = still to drive, light = already driven (both updated each frame)
+    var rg2 = el("g", { fill: "none", "stroke-width": .7, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+    pathDone = el("path", { stroke: "#9cc0f5", "stroke-opacity": .6 }, rg2);
+    pathAhead = el("path", { stroke: "#1f5fbf", "stroke-opacity": .95 }, rg2);
 
     // the car, drawn in metres (front is -y)
     carG = $("car");
@@ -646,14 +656,8 @@
     brakeLit.forEach(function (b) { b.setAttribute("opacity", bo ? 1 : 0); });
     blinkL.forEach(function (b) { b.setAttribute("opacity", f.L ? 1 : 0); });
     blinkR.forEach(function (b) { b.setAttribute("opacity", f.R ? 1 : 0); });
-    if (!RM) {
-      var v = f.mph * 0.44704, len = clamp(v * 3.5, 0, 60), op = clamp((v - 4) / 24, 0, .3);
-      speedLines.forEach(function (s, k) {
-        var y = ((f.d * S2 * 1.7 + s.off) % (stH + 60)) - stH / 2 - 30;
-        s.e.setAttribute("y1", y.toFixed(1)); s.e.setAttribute("y2", (y - len).toFixed(1));
-        s.e.setAttribute("stroke-opacity", (op * (k % 3 ? 1 : .6)).toFixed(2));
-      });
-    }
+    var sp = splitRoute(f.d);
+    pathDone.setAttribute("d", pd(sp[0])); pathAhead.setAttribute("d", pd(sp[1]));
     $("h-mph").textContent = Math.round(f.mph);
     $("hl-l").classList.toggle("on", f.L); $("hl-r").classList.toggle("on", f.R);
     $("h-rpm").textContent = Math.round(f.rpm / 10) * 10;
@@ -718,7 +722,7 @@
   }
 
   // ---------- dashboard view ----------
-  var map = null, marker = null, done = null, routeLL = [], leafletLoading = false;
+  var map = null, marker = null, done = null, ahead = null, routeLL = [], leafletLoading = false;
   function loadLeaflet() {
     if (window.L || leafletLoading) return;
     leafletLoading = true;
@@ -739,8 +743,9 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
     L.control.attribution({ position: narrow ? "topright" : "bottomright" }).addTo(map);
     routeLL = RP.map(toLL);
-    L.polyline(routeLL, { color: "#1f5fbf", weight: 6, opacity: .3, interactive: false }).addTo(map);
-    done = L.polyline([], { color: "#2f6fd1", weight: 6, opacity: .95, interactive: false }).addTo(map);
+    // dark = route still ahead, light = already driven; both split at the car every frame
+    done = L.polyline([], { color: "#9cc0f5", weight: 6, opacity: .6, interactive: false }).addTo(map);
+    ahead = L.polyline(routeLL, { color: "#1f5fbf", weight: 6, opacity: .95, interactive: false }).addTo(map);
     marker = L.marker(routeLL[0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "cd-car", iconSize: [30, 30], iconAnchor: [15, 15],
       html: '<div><svg viewBox="0 0 30 30" width="30" height="30"><path d="M15 2 L26 27 L15 21 L4 27Z" fill="#3d8ef0" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg></div>' }) }).addTo(map);
     fitRoute();
@@ -769,8 +774,8 @@
       var ll = toLL(routeAt(f.d)), h = headingAt(f.d);
       marker.setLatLng(ll);
       marker.getElement().firstChild.style.transform = "rotate(" + (90 - h * 180 / Math.PI).toFixed(1) + "deg)";
-      var pts = []; for (var j = 0; j < RCUM.length && RCUM[j] < f.d; j++) pts.push(routeLL[j]);
-      pts.push(ll); done.setLatLngs(pts);
+      var sp = splitRoute(f.d);
+      done.setLatLngs(sp[0].map(toLL)); ahead.setLatLngs(sp[1].map(toLL));
     }
   }
   function buildGaugeTicks() {
