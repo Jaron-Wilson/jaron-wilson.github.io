@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CANopy: a Linux data hub for a 2014 Mazda3 - CSCN 345</title>
+<meta name="description" content="CANopy: a Raspberry Pi running Linux that listens to a 2014 Mazda3's CAN bus, records cameras and sensors while the car is on, and uploads drives at home. CSCN 345 project by Jaron Wilson, Xin Wales and Blake McLaughlin.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/logo-icon-512.png">
+<link rel="preload" href="fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: Inter; src: url(fonts/Inter-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Inter; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); font-weight: 500 700; font-display: swap; }
+  @font-face { font-family: Fraunces; src: url(fonts/Fraunces-Variable.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root {
+    --paper: #faf8f4; --surface: #ffffff; --ink: #1a1a17; --muted: #6b6862;
+    --border: #e8e4dc; --accent: #b3542b; --grid: #ebe7df;
+    --s-speed: #257de0; --s-gas: #00b894; --s-brake: #b3542b;
+    --dash: #14161a; --dash-2: #1d2026; --dash-ink: #eef0f3; --dash-muted: #8b919c; --dash-track: #2c3038;
+    --turn: #2ecc71;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17150f; --surface: #201d16; --ink: #ede9e0; --muted: #a39d8f;
+      --border: #35322a; --accent: #d97a4a; --grid: #2c2920;
+      --s-speed: #338ced; --s-gas: #00a888; --s-brake: #d97a4a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 60px; }
+  a { color: var(--accent); }
+  .back { font-size: 14px; text-decoration: none; }
+  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.2; }
+  h2 { font-size: 26px; margin: 56px 0 10px; scroll-margin-top: 12px; }
+  h3 { font-size: 19px; margin: 26px 0 6px; }
+  .tag { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; }
+  ul li, ol li { margin: 5px 0; }
+
+  /* hero */
+  h1.logo { margin: 6px 0 0 -6px; line-height: 0; }
+  h1.logo img { width: min(100%, 400px); height: auto; display: block; }
+  .sub { font-family: Fraunces, Georgia, serif; font-size: 20px; line-height: 1.35; margin: 14px 0 6px; }
+  .lede { color: var(--muted); font-size: 17px; margin: 8px 0; }
+  .byline { font-size: 15px; margin: 14px 0 0; }
+  .byline b { font-weight: 600; }
+  .byline span { color: var(--muted); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 26px 0 0; }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .tile .v { font-family: Fraunces, Georgia, serif; font-size: 28px; font-weight: 600; line-height: 1.15; }
+  .tile .v small { font-family: Inter, sans-serif; font-size: 13px; color: var(--muted); font-weight: 500; }
+  .tile .k { color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+  figure { margin: 18px 0; }
+  figure.diag { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+  figure.diag img { display: block; width: 100%; height: auto; margin: 0 auto; }
+  figure.mid img { max-width: 560px; }
+  figure.tall img { max-height: 720px; width: auto; max-width: 100%; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  figure.diag figcaption { color: #6b6862; text-align: center; }
+  .open { font-size: 14px; }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); }
+  .cols { display: grid; gap: 14px; }
+  @media (min-width: 760px) { .cols.two { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .card h3 { margin-top: 0; font-size: 17px; }
+  .card p { margin: 4px 0; font-size: 15px; }
+  .note { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 8px; font-size: 15px; }
+
+  /* replay */
+  .replay { background: var(--dash); color: var(--dash-ink); border-radius: 16px; padding: 14px; margin: 18px 0 8px; }
+  .rp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--dash-muted); letter-spacing: .06em; text-transform: uppercase; }
+  .badge { background: #233a2b; color: #7fe0a3; border-radius: 999px; padding: 2px 9px; font-weight: 600; letter-spacing: .04em; }
+  .rp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  @media (min-width: 760px) { .rp-grid { grid-template-columns: 1.3fr 1fr 1fr; } .rp-speed { grid-row: span 2; } }
+  .panel { background: var(--dash-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .panel .lbl { font-size: 11px; letter-spacing: .1em; color: var(--dash-muted); text-transform: uppercase; }
+  .rp-speed { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 8px; }
+  @media (min-width: 760px) { .rp-speed { grid-column: auto; } }
+  .spd { text-align: center; min-width: 120px; }
+  .spd .n { font-size: 68px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .spd .u { font-size: 12px; letter-spacing: .12em; color: var(--dash-muted); }
+  .arrow { width: 44px; height: 44px; opacity: .15; transition: opacity .05s; }
+  .arrow.on { opacity: 1; }
+  .arrow path { fill: var(--turn); }
+  .big { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; background: var(--dash-track); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 6px; }
+  .rowv { display: flex; justify-content: space-between; align-items: baseline; }
+  .wheel { display: flex; align-items: center; justify-content: space-between; }
+  .wheel svg { width: 58px; height: 58px; }
+  .rp-ctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .rp-ctl button { flex: none; font: 600 14px Inter, sans-serif; color: #fff; background: #2f6fd1; border: 0; border-radius: 999px; padding: 8px 14px; min-width: 76px; cursor: pointer; }
+  .rp-ctl button.ghost { background: var(--dash-track); min-width: 0; }
+  .rp-ctl input { flex: 1; min-width: 0; accent-color: #4a90e2; }
+  .rp-ctl .t { font-size: 13px; color: var(--dash-muted); font-variant-numeric: tabular-nums; min-width: 82px; text-align: right; }
+
+  figure.chart { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 10px 4px; margin: 10px 0; }
+  .ctitle { font-weight: 600; font-size: 14px; margin: 0 0 2px 4px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .ctitle .unit { color: var(--muted); font-weight: 400; }
+  .key { font-weight: 400; color: var(--muted); font-size: 13px; display: inline-flex; align-items: center; gap: 5px; }
+  .key i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  figure.chart svg { width: 100%; height: 150px; display: block; touch-action: pan-y; cursor: pointer; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 13px; box-shadow: 0 2px 10px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 2; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table.ids { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  table.ids th, table.ids td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ids th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  table.ids td.b { white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  table.ids td.b em { font-style: normal; background: rgba(179,84,43,.16); color: var(--ink); border-radius: 3px; padding: 0 1px; }
+  table.ids td.d { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  table.ids .f { color: var(--muted); font-size: 12.5px; display: block; font-weight: 400; white-space: normal; }
+
+  /* when does it record */
+  .sig { display: grid; gap: 10px; margin: 14px 0; }
+  @media (min-width: 760px) { .sig { grid-template-columns: repeat(3, 1fr); } }
+  .sig label { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer; }
+  .sig input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin-top: 2px; }
+  .sig b { display: block; font-size: 15px; }
+  .sig span { color: var(--muted); font-size: 13.5px; line-height: 1.45; display: block; }
+  .verdict { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #9a958b; flex: none; }
+  .verdict.on .dot { background: #d93a3a; box-shadow: 0 0 0 4px rgba(217,58,58,.18); }
+  .verdict b { display: block; }
+  .verdict span { color: var(--muted); font-size: 14px; }
+
+  /* linux */
+  .tree { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.6; overflow-x: auto; white-space: pre; margin: 10px 0; }
+  .tree .c { color: var(--muted); }
+  table.ports { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.ports th, table.ports td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ports th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  table.ports td:first-child { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  footer { margin-top: 64px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--border); padding-top: 18px; }
+  footer p { margin: 6px 0; }
+  .code-later { display: inline-block; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 600px) {
+    table.ids thead { display: none; }
+    table.ids tr { display: grid; grid-template-columns: 58px 1fr; border-bottom: 1px solid var(--border); padding: 6px 0; }
+    table.ids td { border: 0; padding: 2px 4px; }
+    table.ids td.d { grid-column: 2; white-space: normal; }
+    .tree { font-size: 12px; }
+  }
+  @media (max-width: 480px) {
+    body { font-size: 16px; }
+    .spd .n { font-size: 60px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/">&larr; jaronwilson.dev</a>
+
+  <header>
+    <!-- Logo: placeholder concept 2 "Differential Roof". To swap, replace img/logo-light.svg, img/logo-dark.svg and img/logo-icon.svg (favicon). -->
+    <span class="tag" style="margin-top:22px">CSCN 345 project</span>
+    <h1 class="logo"><picture>
+      <source srcset="img/logo-dark.svg" media="(prefers-color-scheme: dark)">
+      <img src="img/logo-light.svg" width="640" height="200" alt="CANopy">
+    </picture></h1>
+    <p class="sub">A Linux data hub for retrofitting driver assistance to a 2014 Mazda3</p>
+    <p class="lede">A Raspberry Pi running Linux rides in the car. It listens to the car's own network (the CAN bus), records two cameras, GPS and motion while the car is on, feeds a dashboard tablet, and uploads every drive to a PC at home when the car is parked.</p>
+    <p class="byline"><b>Jaron Wilson, Xin Wales, Blake McLaughlin</b><br><span>CSCN 345, December 2026</span></p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#can">Talking to the car</a>
+      <a href="#record">When it records</a>
+      <a href="#dash">The dashboard</a>
+      <a href="#linux">Linux under the hood</a>
+    </nav>
+    <div class="tiles">
+      <div class="tile"><div class="v">500 <small>kbit/s</small></div><div class="k">CAN bus speed, read at the OBD-II port</div></div>
+      <div class="tile"><div class="v" id="t-fps">237 <small>frames/s</small></div><div class="k">messages heard on the bus while driving</div></div>
+      <div class="tile"><div class="v">5</div><div class="k">programs run by one systemd unit on the Pi</div></div>
+      <div class="tile"><div class="v">3</div><div class="k">signals that decide "the car is on"</div></div>
+    </div>
+  </header>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p>Everything in the car talks to the Pi over Wi-Fi or USB. The Pi stores each drive in a folder, and when the car is home it uploads the folder to a PC, which runs object detection and a drive player.</p>
+    <ul>
+      <li><strong>In the car:</strong> a Wi-Fi CAN board on the OBD-II port, a front and a rear USB camera, a phone (hotspot, GPS, motion), the Pi, and the CarDash tablet.</li>
+      <li><strong>At home:</strong> a receiver on the PC, the drive folders, detection on the GPU, and the drive player.</li>
+    </ul>
+    <figure class="diag">
+      <a href="img/01-system-overview.svg" target="_blank" rel="noopener"><img src="img/01-system-overview.svg" width="2670" height="1424" alt="System overview: the CAN bus feeds a Wi-Fi CAN board, then canwatch on the Pi; cameras, phone and the record logic feed brain/server.py; the drive folder uploads with hub_sync.py to the PC receiver, then detection and the drive player at home; CarDash reads live data."></a>
+      <figcaption>The whole system. <a class="open" href="img/01-system-overview.svg" target="_blank" rel="noopener">Open full size</a> to zoom on a phone.</figcaption>
+    </figure>
+
+    <h3>How a frame gets recorded</h3>
+    <p>The camera already compresses each frame to JPEG, so the Pi never re-encodes video. It only cuts the stream into frames, stamps the time, and appends them to the drive folder. The Pi deletes a drive only after the PC holds a copy at least as big.</p>
+    <figure class="diag tall">
+      <img src="img/07-how-a-frame-gets-recorded.svg" width="450" height="974" loading="lazy" alt="One camera frame: USB webcam (MJPEG made in the camera), ffmpeg copy, rgb_cams.py splits JPEGs and adds a timestamp, HTTP POST to brain/server.py, written to the drive folder, uploaded by hub_sync.py in 4 MB resumable pieces to the PC receiver, then shown in the drive player and deleted on the Pi.">
+      <figcaption>From the USB webcam to the drive folder, the upload, and the delete.</figcaption>
+    </figure>
+  </section>
+
+  <section id="can">
+    <h2>Talking to the car</h2>
+    <p>Every computer in the car (engine, brakes, steering, body) shares two wires called the <strong>CAN bus</strong>. Each message is tiny: an <strong>ID</strong> that says <em>what</em> the data is, and up to 8 bytes. Everyone hears everything, and most messages repeat 10 to 50 times a second.</p>
+    <p>Mazda does not publish what the IDs mean, so we decoded them ourselves: log a drive, press the brake or flip the turn signal, see which bytes move, then check against GPS speed and heading.</p>
+
+    <h3>Replay: one minute of a real drive</h3>
+    <div class="replay" id="replay" aria-label="CAN replay">
+      <div class="rp-top"><span>Decoded live from CAN</span><span class="badge" id="rp-badge">Real drive, 60 s</span></div>
+      <div class="rp-grid">
+        <div class="panel rp-speed">
+          <svg class="arrow" id="ar-l" viewBox="0 0 24 24" aria-label="left turn signal"><path d="M2 12l9-8v5h11v6H11v5z"/></svg>
+          <div class="spd"><div class="n" id="v-mph">0</div><div class="u">MPH</div></div>
+          <svg class="arrow" id="ar-r" viewBox="0 0 24 24" aria-label="right turn signal"><path d="M22 12l-9-8v5H2v6h11v5z"/></svg>
+        </div>
+        <div class="panel">
+          <div class="lbl">RPM</div>
+          <div class="big" id="v-rpm">0</div>
+          <div class="bar"><i id="b-rpm" style="background:#4a90e2"></i></div>
+        </div>
+        <div class="panel wheel">
+          <div><div class="lbl">Steering</div><div class="big" id="v-steer">0&deg;</div></div>
+          <svg viewBox="-30 -30 60 60" aria-hidden="true"><g id="g-wheel">
+            <circle r="25" fill="none" stroke="#c9ced6" stroke-width="5"/>
+            <path d="M-25 2 H25 M0 2 V25" stroke="#c9ced6" stroke-width="5"/>
+            <circle cy="-25" r="4" fill="#f39c3c"/></g></svg>
+        </div>
+        <div class="panel">
+          <div class="rowv"><span class="lbl">Gas pedal</span><span class="big" id="v-gas" style="font-size:18px">0%</span></div>
+          <div class="bar"><i id="b-gas" style="background:#2ecc71"></i></div>
+        </div>
+        <div class="panel">
+          <div class="rowv"><span class="lbl">Brake</span><span class="big" id="v-brk" style="font-size:18px">0%</span></div>
+          <div class="bar"><i id="b-brk" style="background:#e5533d"></i></div>
+        </div>
+      </div>
+      <div class="rp-ctl">
+        <button id="b-play" type="button">Play</button>
+        <button id="b-rate" class="ghost" type="button" aria-label="Playback speed">1x</button>
+        <input id="scrub" type="range" min="0" max="599" value="0" step="1" aria-label="Position in the sample">
+        <span class="t" id="v-t">0.0 / 60 s</span>
+      </div>
+    </div>
+
+    <figure class="chart">
+      <div class="ctitle">Speed <span class="unit">mph</span></div>
+      <svg id="c-speed" role="img" aria-label="Speed over the 60 second sample"></svg>
+      <div class="tip" id="tip-speed"></div>
+    </figure>
+    <figure class="chart">
+      <div class="ctitle">Pedals <span class="unit">%</span>
+        <span class="key"><i style="background:var(--s-gas)"></i>Gas</span>
+        <span class="key"><i style="background:var(--s-brake)"></i>Brake</span></div>
+      <svg id="c-ped" role="img" aria-label="Gas and brake pedal over the 60 second sample"></svg>
+      <div class="tip" id="tip-ped"></div>
+    </figure>
+    <p style="font-size:14px;color:var(--muted)" id="data-note">Real data: 60 seconds from the middle of one of our logged drives (slowing down, a stop with the left signal on, a left turn, speeding up). Decoded with the same formulas as the Pi's CAN logger. Time is relative to the start of the clip; no GPS, date or time of day is included. Tap or drag on a chart to jump.</p>
+
+    <h3>The IDs behind it</h3>
+    <p>The bytes below are the real frames at the replay's current moment. The highlighted bytes are the ones each signal is read from.</p>
+    <div class="tbl-wrap">
+      <table class="ids">
+        <thead><tr><th>ID</th><th>Bytes (hex)</th><th>Decoded</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">0x202</td><td class="b" id="r-202"></td><td class="d" id="d-202"></td></tr>
+          <tr><td class="mono">0x086</td><td class="b" id="r-086"></td><td class="d" id="d-086"></td></tr>
+          <tr><td class="mono">0x078</td><td class="b" id="r-078"></td><td class="d" id="d-078"></td></tr>
+          <tr><td class="mono">0x09A</td><td class="b" id="r-09A"></td><td class="d" id="d-09A"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul style="font-size:15px">
+      <li><code>0x202</code>: RPM = bytes 0 to 1 &times; 0.25; speed = bytes 2 to 3 / 100 km/h; gas = byte 4 &times; 0.4 %.</li>
+      <li><code>0x086</code>: steering = (centre &minus; bytes 0 to 1) &times; 0.1 degrees, right is positive. The centre drifts between drives, so the Pi learns it at highway speed.</li>
+      <li><code>0x078</code>: brake pressure, 12 bits from bytes 3 and 4. It rests at 152 with the pedal up.</li>
+      <li><code>0x09A</code>: turn signals, byte 2: <code>0x04</code> left, <code>0x08</code> right, both for hazards. Checked against GPS heading: 27 of 28 left episodes were left turns.</li>
+    </ul>
+  </section>
+
+  <section id="record">
+    <h2>When does it record?</h2>
+    <p>The Pi has constant power, so it has to decide by itself when the car is on. Every 10 seconds <code>hub_net.py</code> combines three signals. Any one is enough. Try it:</p>
+    <div class="sig" id="sig">
+      <label><input type="checkbox" data-r="Pi CAN"><div><b>The Pi hears CAN</b><span>The logger on the Pi is connected to the CAN board and frames are arriving.</span></div></label>
+      <label><input type="checkbox" data-r="CAN via an app"><div><b>An app hears CAN</b><span>The phone or the tablet sees live CAN and reports it to the Pi every 5 s.</span></div></label>
+      <label><input type="checkbox" data-r="moving (GPS)"><div><b>The car is moving</b><span>Phone or tablet GPS says at least 4 mph. A parked phone's GPS drift stays below that.</span></div></label>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"><div class="dot"></div><div><b id="vd-h">Not recording</b><span id="vd-s">Car off: no CAN or movement from the Pi, phone or tablet.</span></div></div>
+    <ul style="margin-top:16px">
+      <li><strong>No flicker at red lights:</strong> the car counts as on until 120 s after the last CAN, or 300 s after the last movement.</li>
+      <li><strong>Safety limit:</strong> never records with less than 8 GB free on the SD card.</li>
+      <li><strong>People win:</strong> a Start or Stop pressed in CarDash, the phone app or the Pi's page overrides the automatic choice.</li>
+      <li><strong>The catch:</strong> the CAN board only joins the car's networks, never home Wi-Fi, so at home the Pi briefly "peeks" at the car network every few minutes to see if the car was started in the driveway.</li>
+    </ul>
+    <figure class="diag mid">
+      <img src="img/03-hub-net-control-loop.svg" width="781" height="756" loading="lazy" alt="Where car on comes from: the CAN board feeds canwatch on the Pi, ADAS Cam on the phone and CarDash on the tablet; the apps post carsignal and GPS to brain/server.py; hub_net.py reads both every 10 s and writes the car on status that the apps show.">
+      <figcaption>Where "car on" comes from. The apps post every 5 s; the hub reads every 10 s.</figcaption>
+    </figure>
+  </section>
+
+  <section id="dash">
+    <h2>The dashboard</h2>
+    <p>CarDash is an Android app on a tablet mounted in the car. It reads the decoded CAN straight from the board and talks to the Pi for recording, cameras and status. Both screenshots use demo values.</p>
+    <div class="cols">
+      <figure class="shot">
+        <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="CarDash current tablet layout with demo values: 37 mph in D4 with SPORT, speed limit 45 seen by the camera, gas 22 percent, brake 0, cruise ready at 45, 2,150 rpm, steering 4 degrees.">
+        <figcaption>Today: speed, turn signals, gear, the speed limit the camera saw, pedals, cruise, RPM and steering.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/cardash-v1-800.webp" srcset="img/cardash-v1-800.webp 800w, img/cardash-v1-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="The first CarDash version, waiting for the Pi hub and GPS, with empty gas, brake, RPM, steering and cruise tiles.">
+        <figcaption>Version 1: the same signals, waiting for the Pi and GPS.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="linux">
+    <h2>Linux under the hood</h2>
+    <p>A Raspberry Pi 4 (8 GB) on Debian 12 with a 128 GB microSD card. One systemd unit, <code>car-hub.service</code>, starts the whole hub after NetworkManager, runs as a normal user, and restarts on failure. Everything sits in one cgroup, so one <code>systemctl stop car-hub</code> stops it all.</p>
+    <div class="tree"><span class="c">firmware -&gt; kernel -&gt; systemd (PID 1)</span>
+ |- fake-hwclock    <span class="c"># no RTC: last saved time</span>
+ |- NetworkManager  <span class="c"># Wi-Fi, own access point</span>
+ |- chrony          <span class="c"># NTP fixes the clock</span>
+ |- tailscaled      <span class="c"># VPN</span>
+ `- car-hub.service -&gt; hub.sh
+     |- hub_net.py      <span class="c"># main PID: car on?</span>
+     |- brain/server.py <span class="c"># :8991 recorder</span>
+     |- rgb_cams.py     <span class="c"># ffmpeg per camera</span>
+     |- canwatch.py     <span class="c"># :8990 CAN logger</span>
+     `- hub_sync.py     <span class="c"># upload to the PC</span></div>
+
+    <h3>Ports</h3>
+    <div class="tbl-wrap">
+      <table class="ports">
+        <thead><tr><th>Port</th><th>Where</th><th>What</th></tr></thead>
+        <tbody>
+          <tr><td>23</td><td>CAN board</td><td>Raw CAN stream (GVRET over TCP)</td></tr>
+          <tr><td>8990</td><td>Pi</td><td><code>canwatch.py</code>: live CAN page, <code>/state</code> decoded signals</td></tr>
+          <tr><td>8991</td><td>Pi</td><td><code>brain/server.py</code>: recording, cameras, <code>/health</code>, <code>/carsignal</code></td></tr>
+          <tr><td>22</td><td>Pi</td><td>SSH, also over the VPN</td></tr>
+          <tr><td>8997</td><td>PC</td><td>Upload receiver (resumable 4 MB pieces)</td></tr>
+          <tr><td>8999</td><td>PC</td><td>Drive player</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Networks</h3>
+    <div class="cols two">
+      <div class="card"><h3>Phone hotspot</h3><p>While driving: internet and VPN. The CAN board joins it too.</p></div>
+      <div class="card"><h3>The Pi's own access point</h3><p>Driving without the phone. NetworkManager runs DHCP and NAT on <code>10.42.0.1</code>. Must be WPA2 only or the CAN board will not join.</p></div>
+      <div class="card"><h3>Home Wi-Fi</h3><p>Parked: upload to the PC (LAN first, about 4x faster than the VPN) and remote access.</p></div>
+      <div class="card"><h3>Tailscale VPN</h3><p>The Pi, PC, tablet and phone share one private mesh, so the Pi is reachable over SSH from anywhere with internet.</p></div>
+    </div>
+    <p class="note" style="margin-top:16px">Lesson learned: the CAN logger once started before Wi-Fi was up and never found the board. <code>After=NetworkManager</code> only waits for NetworkManager to <em>start</em>, not for Wi-Fi to connect, so every program now retries on its own.</p>
+  </section>
+
+  <footer>
+    <p><span class="code-later">Code: available after the presentation</span></p>
+    <p>CANopy by Jaron Wilson, Xin Wales and Blake McLaughlin. CSCN 345, December 2026.</p>
+    <p>Diagrams drawn by the authors from the project source. CarDash screenshots use demo values. The replay is real CAN data with all location and time of day removed.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var D = null, S = [], N = 0, HZ = 10, i = 0, playing = false, rate = 1, last = 0, acc = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  var NS = "http://www.w3.org/2000/svg";
+  function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  function hexBytes(h) { var o = []; for (var k = 0; k < h.length; k += 2) o.push(h.substr(k, 2)); return o; }
+  function hl(h, idx) { return hexBytes(h).map(function (b, k) { return idx.indexOf(k) >= 0 ? "<em>" + b + "</em>" : b; }).join(" "); }
+
+  var charts = [];
+  function chart(svgId, tipId, series, yMax, yStep, unit) {
+    var svg = $(svgId), tip = $(tipId), c = { svg: svg };
+    function draw() {
+      var W = svg.clientWidth || 600, H = 150, L = 30, R = 8, T = 8, B = 22;
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = "";
+      var x = function (k) { return L + k / (N - 1) * (W - L - R); };
+      var y = function (v) { return T + (1 - v / yMax) * (H - T - B); };
+      var mut = css("--muted"), grid = css("--grid");
+      for (var v = 0; v <= yMax; v += yStep) {
+        el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: grid, "stroke-width": 1 }, svg);
+        el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: mut }, svg).textContent = v;
+      }
+      for (var s = 0; s <= 60; s += 10) {
+        el("text", { x: x(Math.min(N - 1, s * HZ)), y: H - 6, "text-anchor": s === 0 ? "start" : s === 60 ? "end" : "middle", "font-size": 11, fill: mut }, svg).textContent = s + " s";
+      }
+      series.forEach(function (sr) {
+        var d = "";
+        for (var k = 0; k < N; k++) d += (k ? "L" : "M") + x(k).toFixed(1) + " " + y(Math.min(yMax, S[k][sr.f])).toFixed(1);
+        el("path", { d: d, fill: "none", stroke: css(sr.c), "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+      });
+      c.head = el("line", { y1: T, y2: H - B, stroke: css("--ink"), "stroke-width": 1.5, opacity: .7 }, svg);
+      c.dots = series.map(function (sr) { return el("circle", { r: 4, fill: css(sr.c), stroke: css("--surface"), "stroke-width": 2 }, svg); });
+      c.x = x; c.y = y; c.L = L; c.R = R; c.W = W;
+      place(i);
+    }
+    function place(k) {
+      if (!c.head) return;
+      var px = c.x(k); c.head.setAttribute("x1", px); c.head.setAttribute("x2", px);
+      c.dots.forEach(function (d, j) { d.setAttribute("cx", px); d.setAttribute("cy", c.y(Math.min(yMax, S[k][series[j].f]))); });
+    }
+    function idxAt(ev) {
+      var r = svg.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+      var k = Math.round((cx - c.L) / (r.width - c.L - c.R) * (N - 1));
+      return Math.max(0, Math.min(N - 1, k));
+    }
+    function hover(ev) {
+      var k = idxAt(ev), r = svg.getBoundingClientRect();
+      tip.innerHTML = "<b>" + (k / HZ).toFixed(1) + " s</b> &middot; " + series.map(function (sr) { return sr.n + " " + Math.round(S[k][sr.f]) + unit; }).join(", ");
+      tip.style.display = "block";
+      var px = c.x(k) + (svg.offsetLeft || 0);
+      tip.style.left = Math.max(4, Math.min(px - tip.offsetWidth / 2, svg.parentNode.clientWidth - tip.offsetWidth - 4)) + "px";
+      tip.style.top = "2px";
+    }
+    var down = false;
+    svg.addEventListener("pointerdown", function (e) { down = true; seek(idxAt(e)); hover(e); });
+    svg.addEventListener("pointermove", function (e) { hover(e); if (down) seek(idxAt(e)); });
+    window.addEventListener("pointerup", function () { down = false; });
+    svg.addEventListener("pointerleave", function () { tip.style.display = "none"; });
+    c.draw = draw; c.place = place;
+    charts.push(c);
+    return c;
+  }
+
+  function show(k) {
+    var r = S[k];
+    var mph = r[0], rpm = r[1], gas = r[2], brk = r[3], st = r[4];
+    $("v-mph").textContent = Math.round(mph);
+    $("v-rpm").textContent = rpm.toLocaleString("en-US");
+    $("b-rpm").style.width = Math.min(100, rpm / 40) + "%";
+    $("v-gas").textContent = gas + "%"; $("b-gas").style.width = gas + "%";
+    $("v-brk").textContent = brk + "%"; $("b-brk").style.width = brk + "%";
+    $("v-steer").innerHTML = (st > 0 ? "+" : "") + st + "&deg;";
+    $("g-wheel").setAttribute("transform", "rotate(" + st + ")");
+    $("ar-l").classList.toggle("on", !!r[5]);
+    $("ar-r").classList.toggle("on", !!r[6]);
+    $("v-t").textContent = (k / HZ).toFixed(1) + " / " + Math.round(N / HZ) + " s";
+    $("scrub").value = k;
+    // raw frames
+    var b202 = r[7], b086 = r[8], b09a = r[9], b078 = r[10];
+    var kmh = (parseInt(b202.substr(4, 4), 16) / 100);
+    $("r-202").innerHTML = hl(b202, [0, 1, 2, 3, 4]);
+    $("d-202").innerHTML = rpm.toLocaleString("en-US") + " rpm, " + kmh.toFixed(1) + " km/h, gas " + gas + "%<span class='f'>" + Math.round(mph) + " mph</span>";
+    var raw086 = parseInt(b086.substr(0, 4), 16);
+    $("r-086").innerHTML = hl(b086, [0, 1]);
+    $("d-086").innerHTML = "steering " + (st > 0 ? "+" : "") + st + "&deg;<span class='f'>raw " + raw086 + ", centre " + D.steer_centre_raw + "</span>";
+    var bb = hexBytes(b078), raw078 = ((parseInt(bb[3], 16) & 15) << 8) | parseInt(bb[4], 16);
+    $("r-078").innerHTML = hl(b078, [3, 4]);
+    $("d-078").innerHTML = "brake " + brk + "%<span class='f'>pressure raw " + raw078 + " (rest 152)</span>";
+    var b2 = parseInt(hexBytes(b09a)[2], 16);
+    $("r-09A").innerHTML = hl(b09a, [2]);
+    $("d-09A").innerHTML = ((b2 & 4) && (b2 & 8) ? "hazards" : (b2 & 4) ? "left signal" : (b2 & 8) ? "right signal" : "signals off") +
+      "<span class='f'>byte 2 = 0x" + hexBytes(b09a)[2] + (r[5] || r[6] ? ", lamp flashing" : "") + "</span>";
+    charts.forEach(function (c) { c.place(k); });
+  }
+  function seek(k) { i = k; acc = 0; show(i); }
+  function tick(ts) {
+    if (!playing) return;
+    if (last) acc += (ts - last) * rate;
+    last = ts;
+    while (acc >= 1000 / HZ) { acc -= 1000 / HZ; i++; if (i >= N) i = 0; }
+    show(i);
+    requestAnimationFrame(tick);
+  }
+  function setPlay(p) { playing = p; $("b-play").textContent = p ? "Pause" : "Play"; last = 0; if (p) requestAnimationFrame(tick); }
+
+  fetch("drive-sample.json").then(function (r) { return r.json(); }).then(function (d) {
+    D = d; S = d.s; N = S.length; HZ = d.hz;
+    $("scrub").max = N - 1;
+    if (d.demo) { $("rp-badge").textContent = "Demo data"; }
+    chart("c-speed", "tip-speed", [{ f: 0, c: "--s-speed", n: "Speed" }], 40, 10, " mph");
+    chart("c-ped", "tip-ped", [{ f: 2, c: "--s-gas", n: "Gas" }, { f: 3, c: "--s-brake", n: "Brake" }], 40, 10, "%");
+    charts.forEach(function (c) { c.draw(); });
+    var m = /t=(\d+(?:\.\d+)?)/.exec(location.hash), hashed = !!m;
+    show(0);
+    if (m) seek(Math.min(N - 1, Math.round(+m[1] * HZ)));
+    var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting && !playing && !hashed && i === 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlay(true); });
+    }, { threshold: .5 }) : null;
+    if (io) io.observe($("replay"));
+  });
+  $("b-play").addEventListener("click", function () { setPlay(!playing); });
+  $("b-rate").addEventListener("click", function () { rate = rate === 1 ? 2 : rate === 2 ? 4 : 1; this.textContent = rate + "x"; });
+  $("scrub").addEventListener("input", function () { seek(+this.value); });
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { charts.forEach(function (c) { c.draw(); }); }, 150); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { charts.forEach(function (c) { c.draw(); }); });
+
+  // when does it record
+  function verdict() {
+    var on = [].slice.call(document.querySelectorAll("#sig input")).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.r; });
+    var v = $("verdict");
+    v.classList.toggle("on", on.length > 0);
+    $("vd-h").textContent = on.length ? "Recording: car on" : "Not recording";
+    $("vd-s").textContent = on.length ? "Why: " + on.join(", ") + ". Stays on until 120 s after the last CAN or 300 s after the last movement."
+                                      : "Car off: no CAN or movement from the Pi, phone or tablet.";
+  }
+  document.querySelectorAll("#sig input").forEach(function (x) { x.addEventListener("change", verdict); });
+})();
+</script>
+</body>
+</html>
