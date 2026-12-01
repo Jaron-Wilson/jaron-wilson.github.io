@@ -230,7 +230,7 @@
     .replay { padding: 10px; margin-left: -8px; margin-right: -8px; }
     .cd-spd .n { font-size: 46px; min-width: 60px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #speedlines { display: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -456,15 +456,15 @@
     </figure>
     <details class="old">
       <summary>Real app screenshots</summary>
-      <p style="font-size:15px;color:var(--muted)">Two builds of the Android app with demo values. The map area is blank because no map tiles had loaded when these were captured.</p>
+      <p style="font-size:15px;color:var(--muted)">The real CarDash app (version 0.6.0) running in an Android tablet emulator, fed the same 60 s CAN clip as the replay above through a stand-in for the Pi hub, with simulated GPS on the Liberty University demo route. The clock is hidden.</p>
       <div class="cols">
         <figure class="shot">
-          <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash current tablet layout with demo values: 37 mph in D4 with SPORT, speed limit 45 seen by the camera, gas 22 percent, brake 0, cruise ready at 45, 2,150 rpm, steering 4 degrees.">
-          <figcaption>Today: speed, turn signals, gear, the speed limit the camera saw, pedals, cruise, RPM and steering.</figcaption>
+          <img src="img/cardash-moving-800.webp" srcset="img/cardash-moving-800.webp 800w, img/cardash-moving-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash on a tablet, slowing down: 19 mph in D, brake at 18 percent and slowing 0.1 g, 1,270 rpm, steering 6 degrees, trip 0.1 miles with an average of 30 mph, top 36 mph and 2 brakes, on a dark map at Liberty University.">
+          <figcaption>Slowing for the light: speed, gear, brake and how hard it slows, RPM, steering and the trip so far.</figcaption>
         </figure>
         <figure class="shot">
-          <img src="img/cardash-v1-800.webp" srcset="img/cardash-v1-800.webp 800w, img/cardash-v1-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="The first CarDash version, waiting for the Pi hub and GPS, with empty gas, brake, RPM, steering and cruise tiles.">
-          <figcaption>Version 1: the same signals, waiting for the Pi and GPS.</figcaption>
+          <img src="img/cardash-stop-800.webp" srcset="img/cardash-stop-800.webp 800w, img/cardash-stop-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash on a tablet, stopped at the light: 0 mph in D with the left signal on, brake at 28 percent, 550 rpm, steering 3 degrees, trip 0.1 miles with an average of 22 mph, top 36 mph and 3 brakes.">
+          <figcaption>Stopped at the light with the left signal on: the same moment as the dashboard above.</figcaption>
         </figure>
       </div>
     </details>
