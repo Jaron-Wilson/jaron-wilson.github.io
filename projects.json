@@ -1,5 +1,11 @@
 [
   {
+    "title": "crossdevice-audio",
+    "description": "One set of headphone controls (noise cancelling, transparency, EQ, bass, volume, battery) for AirPods Pro 2 and a Skullcandy Crusher ANC 2 across a Linux laptop, a Windows PC and an Android phone, with no driver, no root and no iPhone. Windows can't open the Bluetooth channel Apple's control protocol needs, so the laptop holds that link and the PC routes commands through it over Tailscale.",
+    "link": "https://github.com/Jaron-Wilson/crossdevice-audio",
+    "visible": true
+  },
+  {
     "title": "vs-labs-linux",
     "description": "Do your Visual Studio C++ labs on Linux and still hand in a normal Visual Studio solution zip. It builds with Microsoft's real MSVC compiler under Wine and writes the exact project files Visual Studio does. No dual boot, no VM.",
     "link": "https://jaronwilson.dev/vs-labs-linux/",
@@ -39,12 +45,6 @@
     "title": "resolve-mcp-kit",
     "description": "An MCP server that lets an AI agent drive DaVinci Resolve, plus site-video, which turns a website link into a captioned promo video.",
     "link": "https://github.com/Jaron-Wilson/resolve-mcp-kit",
-    "visible": true
-  },
-  {
-    "title": "crossdevice-audio",
-    "description": "One set of AirPods Pro 2 and Skullcandy Crusher controls across a Linux laptop, a Windows PC and an Android phone, with no driver and no root.",
-    "link": "https://github.com/Jaron-Wilson/crossdevice-audio",
     "visible": true
   },
   {
