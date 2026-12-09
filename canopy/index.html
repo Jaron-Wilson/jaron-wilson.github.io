@@ -72,6 +72,16 @@
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .card h3 { margin-top: 0; font-size: 17px; }
   .card p { margin: 4px 0; font-size: 15px; }
+  /* feature grids */
+  .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 6px; }
+  .feat .card h3, .feat .card h4 { font-family: Inter, sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 4px; line-height: 1.3; }
+  .feat .card p { font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+  .feat .card ul { margin: 4px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
+  .feat .card li { margin: 3px 0; }
+  .st { display: inline-block; vertical-align: 2px; margin-left: 6px; font-family: Inter, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--accent); color: var(--accent); }
+  .st.plan { border-color: var(--muted); color: var(--muted); }
+  .group { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 26px 0 0; }
+  .legend { font-size: 14px; color: var(--muted); }
   .note { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 8px; font-size: 15px; }
 
   /* replay */
@@ -248,10 +258,11 @@
     <p class="lede">A Raspberry Pi running Linux rides in the car. It listens to the car's own network (the CAN bus), records two cameras, GPS and motion while the car is on, feeds a dashboard tablet, and uploads every drive to a PC at home when the car is parked.</p>
     <p class="byline"><b>Jaron Wilson, Xin Wales, Blake McLaughlin</b><br><span>CSCN 345, December 2026</span></p>
     <nav class="toc" aria-label="Sections">
+      <a href="#features">What it does</a>
       <a href="#how">How it works</a>
       <a href="#can">Talking to the car</a>
       <a href="#record">When it records</a>
-      <a href="#dash">The dashboard</a>
+      <a href="#dash">The tablet: CarDash</a>
       <a href="#linux">Linux under the hood</a>
     </nav>
     <div class="tiles">
@@ -261,6 +272,48 @@
       <div class="tile"><div class="v">3</div><div class="k">signals that decide "the car is on"</div></div>
     </div>
   </header>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <p>Everything CANopy does today, in the car and at home, plus what comes next. Items marked <span class="st">Experimental</span> work but are early. Items marked <span class="st plan">Plan</span> are designed or written down, not built.</p>
+
+    <h3 class="group">In the car</h3>
+    <div class="feat">
+      <div class="card"><h4>Listen-only CAN logging</h4><p>A Wi-Fi CAN board on the OBD-II port runs our own firmware and only listens. The Pi logs every frame, hundreds a second, and never sends anything to the car.</p></div>
+      <div class="card"><h4>Live decoding</h4><p>Speed, RPM, gas pedal, brake switch and brake pressure, steering angle, gear and shift lever, manual mode, SPORT mode, turn signals and hazards, cruise state and set speed, door locks and open doors. Old values show as unknown, never as live.</p></div>
+      <div class="card"><h4>Live CAN viewer</h4><p>A web page on the Pi shows the latest frame of every ID in hex, with the bytes that matter highlighted and what they mean. The tablet has the same screen.</p></div>
+      <div class="card"><h4>Two cameras</h4><p>A front and a rear USB camera, recorded as JPEG frames with timestamps. The tablet gets a low-latency live view of both.</p></div>
+      <div class="card"><h4>GPS, motion and more</h4><p>The ADAS Cam phone app logs GPS, motion (IMU), battery and its own copy of the CAN. A Pixel Watch adds heart rate, and the song playing is logged too. The tablet sends its GPS when the phone is not there.</p></div>
+      <div class="card"><h4>Records on its own</h4><p>Every 10 seconds the Pi decides if the car is on: CAN on the Pi, CAN seen by the phone or tablet, or a phone or tablet moving. You can also press Record or Stop on the tablet.</p></div>
+      <div class="card"><h4>Pi health</h4><p>Every 10 seconds the Pi logs CPU, temperature, clock, throttling, memory, disk and camera frame rates into the drive. The tablet shows a warning when something is wrong.</p></div>
+      <div class="card"><h4>Wi-Fi that switches itself</h4><p>Phone hotspot while driving, the Pi's own access point without the phone, home Wi-Fi when parked, and a private VPN to reach the Pi from anywhere.</p></div>
+      <div class="card"><h4>CarDash tablet</h4><p>A full dashboard app with gauges, speed limits, navigation, live cameras and the record button. <a href="#dash">Every tablet feature is below.</a></p></div>
+      <div class="card"><h4>3D-printed dash mount</h4><p>A slide-in sleeve for the Galaxy Tab S10 Lite, printed in PETG, now on version 3, with a thumb notch to pull it out.</p></div>
+    </div>
+
+    <h3 class="group">At home</h3>
+    <div class="feat">
+      <div class="card"><h4>Automatic upload</h4><p><code>hub_sync.py</code> sends each drive to the PC in 4 MB pieces that resume after a break. The Pi deletes a drive only after the PC has every byte.</p></div>
+      <div class="card"><h4>Drive Hub</h4><p>One front door on the PC with tabs for Drives, Live, Detections and Signs, and DashScan, plus the status of each background worker.</p></div>
+      <div class="card"><h4>Drive player</h4><p>Both cameras in sync with the map and the CAN readouts: speed, brake, steering wheel, gear, turn signals. It also shows the raw CAN frames at the playhead, the Pi health card and the limit the tablet showed.</p></div>
+      <div class="card"><h4>Object detection</h4><p>A YOLO model runs on the PC's GPU over every drive and draws boxes in the drive player.</p></div>
+      <div class="card"><h4>Speed-limit signs</h4><p>A second GPU worker finds speed-limit signs in the front camera, reads the number, and lines it up with the OpenStreetMap limit for that road.</p></div>
+      <div class="card"><h4>Review tools</h4><p>A person approves or rejects each found sign and traffic light. Approved boxes become training data for a better detector, and approved signs become speed-limit fixes for the map.</p></div>
+      <div class="card"><h4>Replay for testing</h4><p>Any recorded drive can play back as if the car were live: a stand-in Pi for the tablet, and a CAN log replayer. The demo on this page works the same way.</p></div>
+      <div class="card"><h4>OBD2 decode tutorial <span class="st">Experimental</span></h4><p>A phone wizard for any car: it asks you to press the brake, turn the wheel or shift while parked, listens to the bus, and ranks which bits changed with you. Confirmed signals save as a DBC file. Tested on 15 recorded drives, not yet part of the live hub.</p></div>
+      <div class="card"><h4>Car simulator <span class="st">Experimental</span></h4><p>A model of this Mazda3 fitted from its own logged drives (steering ratio 15.8 to 1) drives in a 3D world built from OpenStreetMap. An AI agent or a person picks a destination and drives there. One car, no traffic yet.</p></div>
+      <div class="card"><h4>DashScan <span class="st">Experimental</span></h4><p>Photograph the dashboard with a phone, and the PC builds a 3D mesh in millimetres to design a mount that follows the dash.</p></div>
+    </div>
+
+    <h3 class="group">What's next</h3>
+    <div class="feat">
+      <div class="card"><h4>More cameras, more Pis <span class="st plan">Plan</span></h4><p>Several Pis working together, with more cameras of more types around the car.</p></div>
+      <div class="card"><h4>Thermal camera for deer <span class="st plan">Plan</span></h4><p>A thermal camera in a sealed outside pod to spot warm animals past the headlights, with an alert on the tablet. Pods are designed in CAD; no camera is bought yet.</p></div>
+      <div class="card"><h4>Driver assistance <span class="st plan">Plan</span></h4><p>Warnings on the tablet built from the cameras and the CAN data. A research planner already runs offline over recorded drives, for study only.</p></div>
+      <div class="card"><h4>Early autonomy tests <span class="st">Experimental</span></h4><p>One test so far: a hardcoded 5 mph circle in an empty lot, on separate hardware. CANopy itself never sends on CAN. Next tests need simulation first, a closed lot, a safety driver and a physical kill switch.</p></div>
+      <div class="card"><h4>Sturdier hardware <span class="st plan">Plan</span></h4><p>Hardware H.264 video to cut about 28 GB an hour, a real car power supply, a clock that survives power loss, and an OS that is safe from sudden power cuts.</p></div>
+    </div>
+  </section>
 
   <section id="how">
     <h2>How it works</h2>
@@ -448,25 +501,96 @@
   </section>
 
   <section id="dash">
-    <h2>The dashboard</h2>
-    <p>CarDash is an Android app on a tablet mounted in the car. It reads the decoded CAN straight from the board and talks to the Pi for recording, cameras and status: a map with the speed card on the left, and RPM, steering, pedals and trip numbers on the right. The <a href="#replay" id="open-dash">Dashboard tab in the replay</a> draws the same layout live in your browser from the real CAN clip.</p>
+    <h2>The tablet: CarDash</h2>
+    <p>CarDash is our own Android app on a tablet mounted on the dash (version 0.6.4 today). It reads the decoded CAN from the Pi, the phone or the board, and talks to the Pi for recording, cameras and status. The map fills one side; speed, limits and gauges sit beside it. It only ever reads from the car.</p>
+    <figure class="shot">
+      <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="CarDash tablet layout on a test build with no location shown: a Where to? search button and a microphone button over a blank map; a speed card with a green left turn arrow, 37 mph, gear D4 and a SPORT chip, and a Speed Limit 45 sign marked seen by the camera; on the right the time, a Pi status chip, the drive timer, a front camera box with a PiP button, gas at 22 percent and brake at 0 percent, cruise ready with 45 mph set, 2,150 rpm, steering 4 degrees, an empty trip row, and a music card asking for notification access.">
+      <figcaption>The tablet layout (test build, no location shown): turn arrow, speed, gear and SPORT mode, a speed-limit sign the camera just read, voice and text search, the front camera box with picture-in-picture, gas and brake, cruise, RPM, steering, trip and music.</figcaption>
+    </figure>
+
+    <h3>Everything on the tablet</h3>
+    <div class="feat">
+      <div class="card"><h4>Gauges</h4><ul>
+        <li>Big speed in mph or km/h (tap to switch). It turns orange at 5 over the limit and red at 10 over.</li>
+        <li>Gear chip (D4, M3, P, R, N) with SPORT or NORMAL mode.</li>
+        <li>Turn arrows that flash with the real signals, and hazards.</li>
+        <li>Gas bar, brake strength, how hard you slow in g, and a hard-brake counter.</li>
+        <li>RPM arc, steering wheel angle, and cruise: off, ready, or engaged with the set speed.</li>
+        <li>Shift hints: up, down, or use the paddles for engine braking downhill.</li>
+      </ul></div>
+      <div class="card"><h4>Speed limits</h4><ul>
+        <li>A US-style limit sign from OpenStreetMap for the road you are on.</li>
+        <li>Reads real speed-limit signs from the Pi's front camera, on the tablet itself (about 3 frames a second, no cloud).</li>
+        <li>A read sign beats the map until the road changes. Signs are remembered for next time.</li>
+        <li>School-zone flag, and yellow ramp speeds shown as advice, never as the limit.</li>
+        <li>Limits ahead on your route, and a per-drive log of what it showed and why.</li>
+      </ul></div>
+      <div class="card"><h4>Navigation</h4><ul>
+        <li>"Where to?" search, or say it: voice search reads back the results and you answer "two" or "go".</li>
+        <li>Route choices: fastest, shortest, fewest school zones, or avoid slow roads, each with its speed-limit range.</li>
+        <li>"How are you feeling?" picks a calmer or quicker route (an estimate, labelled so).</li>
+        <li>Turn banner with exit signs and lane arrows, plus a 3D junction view drawn from map data.</li>
+        <li>A short clip of the next junction from one of your own past drives.</li>
+        <li>Live distance, time and arrival; it reroutes if you leave the line.</li>
+      </ul></div>
+      <div class="card"><h4>Works with Google Maps</h4><ul>
+        <li>Share a place from Google Maps to CarDash and it starts its own route there.</li>
+        <li>Shows Google Maps' next turn on CarDash's own map (opt-in).</li>
+        <li>Hands a place to Google Maps or Waze in split screen, with a compact gauge layout beside it.</li>
+        <li>Offline maps download on home Wi-Fi for the area and your routes.</li>
+      </ul></div>
+      <div class="card"><h4>Cameras</h4><ul>
+        <li>Live front camera from the Pi, with a small view of the other camera in a corner.</li>
+        <li>Tap the small view to swap, drag it to any corner. In reverse the rear camera takes over.</li>
+        <li>Live video only on the car's own Wi-Fi, so it does not eat mobile data.</li>
+      </ul></div>
+      <div class="card"><h4>The Pi, from the dash</h4><ul>
+        <li>Record and Stop, with the reason when the Pi is not recording.</li>
+        <li>A warning icon when the Pi runs hot or is short on power; tap for details.</li>
+        <li>Finds the Pi by itself, with a connection checker that tests every service.</li>
+        <li>A CAN screen with the live frames, the bytes that matter, and their meaning.</li>
+        <li>Sends the tablet's GPS to the Pi, so a drive without the phone still has a track.</li>
+      </ul></div>
+      <div class="card"><h4>Trip and music</h4><ul>
+        <li>Trip: drive time, distance, average and top speed, time on cruise, brake presses, hard brakes, max gas, New trip. It survives rotation and restarts.</li>
+        <li>Music: now playing with back, play and next.</li>
+      </ul></div>
+      <div class="card"><h4>Parked</h4><ul>
+        <li>Find my car: where you parked, how far, a compass arrow, camera snapshots and a note, all kept on the tablet.</li>
+        <li>Test mode: replay a recorded drive from the PC, or a demo drive, through the real app while parked.</li>
+        <li>Sunlight theme that switches on its own from the light sensor.</li>
+        <li>Layouts for tablet, phone (portrait and landscape) and split screen.</li>
+      </ul></div>
+      <div class="card"><h4>Driver monitor <span class="st">Experimental</span></h4><ul>
+        <li>Off by default. Uses the tablet's front camera to notice eyes off the road and warns with a tone.</li>
+        <li>Runs on the tablet only. Nothing is recorded, stored or sent.</li>
+      </ul></div>
+    </div>
+
+    <h3>Live in your browser</h3>
+    <p>The <a href="#replay" id="open-dash">Dashboard tab in the replay</a> draws the same layout live from the real CAN clip.</p>
     <figure class="shot">
       <a class="shotlink" href="#replay" id="open-dash-img"><img src="img/dash-live-800.webp" srcset="img/dash-live-800.webp 800w, img/dash-live-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="418" loading="lazy" alt="The live dashboard view at the stop: 0 mph with the left signal on and the brake at 28 percent, about 550 rpm, steering +3 degrees, and the car marker on the demo route at Liberty University, with the route ahead drawn dark and the part already driven drawn light."><span>Open it live</span></a>
       <figcaption>The live dashboard, stopped at the light with the left signal on. Map: demo route at Liberty University (illustrative), &copy; OpenStreetMap contributors.</figcaption>
     </figure>
+    <h3>The real app, fed a replayed drive</h3>
+    <p style="font-size:15px;color:var(--muted)">CarDash 0.6.0 in an Android tablet emulator, fed the same 60 s CAN clip as the replay above through a stand-in for the Pi hub, with simulated GPS on the Liberty University demo route. The clock is hidden.</p>
+    <div class="cols two">
+      <figure class="shot">
+        <img src="img/cardash-moving-800.webp" srcset="img/cardash-moving-800.webp 800w, img/cardash-moving-1400.webp 1400w" sizes="(min-width: 900px) 425px, 100vw" width="800" height="500" loading="lazy" alt="CarDash on a tablet, slowing down: 19 mph in D, brake at 18 percent and slowing 0.1 g, 1,270 rpm, steering 6 degrees, trip 0.1 miles with an average of 30 mph, top 36 mph and 2 brakes, on a dark map at Liberty University.">
+        <figcaption>Slowing for the light: speed, gear, brake and how hard it slows, RPM, steering and the trip so far.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="img/cardash-stop-800.webp" srcset="img/cardash-stop-800.webp 800w, img/cardash-stop-1400.webp 1400w" sizes="(min-width: 900px) 425px, 100vw" width="800" height="500" loading="lazy" alt="CarDash on a tablet, stopped at the light: 0 mph in D with the left signal on, brake at 28 percent, 550 rpm, steering 3 degrees, trip 0.1 miles with an average of 22 mph, top 36 mph and 3 brakes.">
+        <figcaption>Stopped at the light with the left signal on: the same moment as the dashboard above.</figcaption>
+      </figure>
+    </div>
     <details class="old">
-      <summary>Real app screenshots</summary>
-      <p style="font-size:15px;color:var(--muted)">The real CarDash app (version 0.6.0) running in an Android tablet emulator, fed the same 60 s CAN clip as the replay above through a stand-in for the Pi hub, with simulated GPS on the Liberty University demo route. The clock is hidden.</p>
-      <div class="cols">
-        <figure class="shot">
-          <img src="img/cardash-moving-800.webp" srcset="img/cardash-moving-800.webp 800w, img/cardash-moving-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash on a tablet, slowing down: 19 mph in D, brake at 18 percent and slowing 0.1 g, 1,270 rpm, steering 6 degrees, trip 0.1 miles with an average of 30 mph, top 36 mph and 2 brakes, on a dark map at Liberty University.">
-          <figcaption>Slowing for the light: speed, gear, brake and how hard it slows, RPM, steering and the trip so far.</figcaption>
-        </figure>
-        <figure class="shot">
-          <img src="img/cardash-stop-800.webp" srcset="img/cardash-stop-800.webp 800w, img/cardash-stop-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" alt="CarDash on a tablet, stopped at the light: 0 mph in D with the left signal on, brake at 28 percent, 550 rpm, steering 3 degrees, trip 0.1 miles with an average of 22 mph, top 36 mph and 3 brakes.">
-          <figcaption>Stopped at the light with the left signal on: the same moment as the dashboard above.</figcaption>
-        </figure>
-      </div>
+      <summary>Where it started: CarDash version 1</summary>
+      <figure class="shot">
+        <img src="img/cardash-v1-800.webp" srcset="img/cardash-v1-800.webp 800w, img/cardash-v1-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="The first CarDash: plain boxes for speed, speed limit, gas, brake, RPM, steering and cruise, all showing dashes while it looks for the Pi, next to a blank map waiting for GPS.">
+        <figcaption>The first version: plain boxes and a map, waiting for the Pi and GPS.</figcaption>
+      </figure>
     </details>
   </section>
 
