@@ -1,5 +1,11 @@
 [
   {
+    "title": "The car project: CANopy",
+    "description": "Turning a 2014 Mazda3 into a smart car, in four sections. CANopy is a read-only Raspberry Pi data hub (CAN bus, two cameras, GPS, a dashboard tablet app, uploads at home). A simulator fitted to the logged drives runs the car on real map roads, a Steam Controller drives that simulator, and auto-driving is still a plan. Code is private for now.",
+    "link": "/canopy/",
+    "visible": true
+  },
+  {
     "title": "crossdevice-audio",
     "description": "One set of headphone controls (noise cancelling, transparency, EQ, bass, volume, battery) for AirPods Pro 2 and a Skullcandy Crusher ANC 2 across a Linux laptop, a Windows PC and an Android phone, with no driver, no root and no iPhone. Windows can't open the Bluetooth channel Apple's control protocol needs, so the laptop holds that link and the PC routes commands through it over Tailscale.",
     "link": "https://github.com/Jaron-Wilson/crossdevice-audio",
