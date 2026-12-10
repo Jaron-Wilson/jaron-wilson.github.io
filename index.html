@@ -95,6 +95,9 @@
   .card h3 a { color: var(--ink); }
   .card .domain { font-family: ui-monospace, monospace; font-size: .76rem; color: var(--muted); display: block; margin-bottom: 8px; }
   .card p { color: var(--muted); font-size: .92rem; margin: 0; }
+  .card .badge.plan { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+  .card .num { font-family: "Fraunces", Georgia, serif; color: var(--accent); margin-right: 6px; }
+  section .more { margin: 18px 0 0; font-size: .95rem; }
 
   .about-body { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: start; }
   .about-body p { color: var(--muted); }
@@ -117,6 +120,7 @@
   <div class="wrap">
     <span class="brand">Jaron Wilson</span>
     <div class="links">
+      <a href="#car">Car project</a>
       <a href="#live">Live Software</a>
       <a href="#projects">Projects</a>
       <a href="/projects/">All Projects</a>
@@ -135,6 +139,38 @@
     <p class="lede">Self-taught, working mostly in AI and automation. Small scripts grew into full applications people actually run.</p>
   </div>
 </header>
+
+<section id="car">
+  <div class="wrap">
+    <div class="heading">
+      <h2>The car project</h2>
+      <p>Turning a 2014 Mazda3 into a smart car with Linux and a Raspberry Pi, in four sections. Code is private for now.</p>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <span class="badge">Working</span>
+        <h3><a href="/canopy/#canopy"><span class="num">1</span>CANopy</a></h3>
+        <p>The read-only data hub in the car: it logs the CAN bus through custom firmware on a Wi-Fi CAN board, two cameras, GPS and motion, feeds the CarDash tablet app, and uploads drives at home for a drive player with object detection and speed-limit sign reading. It never sends anything to the car.</p>
+      </div>
+      <div class="card">
+        <span class="badge">Experimental</span>
+        <h3><a href="/canopy/#sim"><span class="num">2</span>Simulator</a></h3>
+        <p>A copy of the car, fitted to its own logged drives, on real OpenStreetMap roads. It has a manual drive mode and sends the same Mazda-format CAN messages as the real car.</p>
+      </div>
+      <div class="card">
+        <span class="badge">Working</span>
+        <h3><a href="/canopy/#controller"><span class="num">3</span>Controller drive</a></h3>
+        <p>A Steam Controller drives the simulator (stick or tilt steering, triggers, gears, signals) through one command message, with a 300 ms watchdog that brakes if input stops. Simulator only.</p>
+      </div>
+      <div class="card">
+        <span class="badge plan">Plan</span>
+        <h3><a href="/canopy/#auto"><span class="num">4</span>Auto-driving</a></h3>
+        <p>Perception and planning tested on recorded drives and in the simulator first, through the same command path. Real-car work only on separate hardware with a kill switch, on a closed lot. The car does not drive itself.</p>
+      </div>
+    </div>
+    <p class="more"><a href="/canopy/">See the whole project, with a live replay of real CAN data &rarr;</a></p>
+  </div>
+</section>
 
 <section id="live">
   <div class="wrap">

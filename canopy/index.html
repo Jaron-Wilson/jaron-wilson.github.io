@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CANopy: turning a 2014 Mazda3 into a smart car - CSCN 345</title>
-<meta name="description" content="CANopy: a Raspberry Pi running Linux that listens to a 2014 Mazda3's CAN bus, records cameras and sensors while the car is on, and uploads drives at home. CSCN 345 project by Jaron Wilson, Xin Wales and Blake McLaughlin.">
+<title>The car project: CANopy, simulator, controller drive and auto-driving | Jaron Wilson</title>
+<meta name="description" content="Turning a 2014 Mazda3 into a smart car, in four sections: CANopy, a read-only Raspberry Pi data hub on the CAN bus (CSCN 345 group project with Xin Wales and Blake McLaughlin); a simulator fitted to the logged drives; a Steam Controller that drives the simulator; and auto-driving, still a plan.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/logo-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/logo-icon-512.png">
@@ -19,24 +19,26 @@
     --border: #e8e4dc; --accent: #b3542b; --grid: #ebe7df;
     --s-speed: #257de0; --s-gas: #00b894; --s-brake: #b3542b;
     --dash: #14161a; --dash-2: #1d2026; --dash-ink: #eef0f3; --dash-muted: #8b919c; --dash-track: #2c3038;
-    --turn: #2ecc71;
+    --turn: #2ecc71; --ok: #2b7a4b;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --paper: #17150f; --surface: #201d16; --ink: #ede9e0; --muted: #a39d8f;
       --border: #35322a; --accent: #d97a4a; --grid: #2c2920;
-      --s-speed: #338ced; --s-gas: #00a888; --s-brake: #d97a4a;
+      --s-speed: #338ced; --s-gas: #00a888; --s-brake: #d97a4a; --ok: #6fcf97;
     }
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 Inter, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
-  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 60px; }
+  /* Full width by request: no centred column. Only the gutter scales. */
+  main { padding: 28px clamp(18px, 4vw, 96px) 60px; }
+  section[id] { scroll-margin-top: 12px; }
   a { color: var(--accent); }
   .back { font-size: 14px; text-decoration: none; }
-  h1, h2, h3 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.2; }
-  h2 { font-size: 26px; margin: 56px 0 10px; scroll-margin-top: 12px; }
-  h3 { font-size: 19px; margin: 26px 0 6px; }
+  h1, h2, h3, h4, h5 { font-family: Fraunces, Georgia, serif; font-weight: 600; line-height: 1.2; }
+  h3.sec { font-size: 26px; margin: 56px 0 10px; scroll-margin-top: 12px; }
+  h4 { font-size: 19px; margin: 26px 0 6px; }
   .tag { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
   code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; }
   ul li, ol li { margin: 5px 0; }
@@ -70,16 +72,65 @@
   .cols { display: grid; gap: 14px; }
   @media (min-width: 760px) { .cols.two { grid-template-columns: 1fr 1fr; } }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .card h3 { margin-top: 0; font-size: 17px; }
+  .card h5 { margin: 0; font-size: 17px; }
   .card p { margin: 4px 0; font-size: 15px; }
   /* feature grids */
   .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 6px; }
-  .feat .card h3, .feat .card h4 { font-family: Inter, sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 4px; line-height: 1.3; }
+  .feat .card h5 { font-family: Inter, sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 4px; line-height: 1.3; }
   .feat .card p { font-size: 14.5px; line-height: 1.5; color: var(--ink); }
   .feat .card ul { margin: 4px 0 0; padding-left: 18px; font-size: 14.5px; line-height: 1.45; }
   .feat .card li { margin: 3px 0; }
   .st { display: inline-block; vertical-align: 2px; margin-left: 6px; font-family: Inter, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--accent); color: var(--accent); }
   .st.plan { border-color: var(--muted); color: var(--muted); }
+  .st.ok { border-color: var(--ok); color: var(--ok); }
+
+  /* project sections */
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 26px 0 0; }
+  .parts a { display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .parts a:hover, .parts a:focus-visible { border-color: var(--accent); }
+  .parts .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--paper); font-weight: 600; font-size: 14px; margin-right: 8px; vertical-align: 2px; }
+  .parts b { font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; }
+  .parts .st { vertical-align: 3px; }
+  .parts .d { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.45; margin-top: 6px; }
+  h2.minor { font-size: 26px; margin: 48px 0 10px; }
+  .part { border-top: 2px solid var(--border); margin-top: 72px; padding-top: 10px; }
+  .part-head h2 { font-size: clamp(28px, 3.2vw, 40px); margin: 6px 0 8px; }
+  .part-head h2 .st { font-size: 12px; vertical-align: 6px; }
+  .pn { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-top: 18px; }
+  .split { display: grid; gap: 16px; margin-top: 16px; }
+  @media (min-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .sticky { position: sticky; top: 16px; } }
+  .feat.one { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); margin: 0; }
+  .note.warn { margin-top: 12px; }
+  ol.steps { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+  ol.steps li { margin: 0; }
+  table.msg td:first-child { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 500; font-size: 13px; }
+  /* controller drawing */
+  figure.pad { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+  figure.pad svg { display: block; width: 100%; height: auto; }
+  .pad .body { fill: var(--paper); stroke: var(--muted); stroke-width: 2; }
+  .pad .btn, .pad .stick { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+  .pad .abxy { fill: var(--accent); }
+  .pad text { font-family: Inter, sans-serif; text-anchor: middle; fill: var(--ink); }
+  .pad text.k { font-size: 13px; font-weight: 700; fill: var(--paper); }
+  .pad text.l { font-size: 15px; font-weight: 600; }
+  .pad text.s { font-size: 13px; font-weight: 500; fill: var(--muted); }
+  @media (max-width: 600px) { .pad text.l { font-size: 18px; } .pad text.s { font-size: 15px; } }
+  /* how the sections connect */
+  .flow-lbl { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+  .flow { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr); align-items: center; gap: 10px; }
+  .flow.ro { grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr) 40px minmax(0, 1fr); }
+  .fcol { display: grid; gap: 10px; }
+  .fbox { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; line-height: 1.35; }
+  .fbox b { font-size: 15.5px; }
+  .fbox small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 3px; }
+  .fbox.cmd { border: 2px solid var(--accent); }
+  .fbox.dashed { border-style: dashed; border-color: var(--muted); }
+  .farrow { display: grid; place-items: center; }
+  .farrow svg { width: 40px; height: 24px; fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 860px) {
+    .flow, .flow.ro { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .farrow svg { transform: rotate(90deg); }
+  }
   .group { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 26px 0 0; }
   .legend { font-size: 14px; color: var(--muted); }
   .note { border-left: 4px solid var(--accent); background: var(--surface); padding: 10px 14px; border-radius: 8px; font-size: 15px; }
@@ -249,74 +300,120 @@
 
   <header>
     <!-- Logo: final pick, round 9b "Route ahead" (ahead9b.svg light, ahead9b-dark.svg dark; favicon fav-o-32.svg; touch icon icon-o.svg). To swap, replace img/logo-light.svg, img/logo-dark.svg, img/logo-icon.svg (favicon) and img/logo-icon-512.png. -->
-    <span class="tag" style="margin-top:22px">CSCN 345 project</span>
+    <span class="tag" style="margin-top:22px">The car project</span>
     <h1 class="logo"><picture>
       <source srcset="img/logo-dark.svg" media="(prefers-color-scheme: dark)">
       <img src="img/logo-light.svg" width="413" height="132" alt="CANopy">
     </picture></h1>
     <p class="sub">Turning a 2014 Mazda3 into a smart car with Linux and a Raspberry Pi</p>
-    <p class="lede">A Raspberry Pi running Linux rides in the car. It listens to the car's own network (the CAN bus), records two cameras, GPS and motion while the car is on, feeds a dashboard tablet, and uploads every drive to a PC at home when the car is parked.</p>
-    <p class="byline"><b>Jaron Wilson, Xin Wales, Blake McLaughlin</b><br><span>CSCN 345, December 2026</span></p>
-    <nav class="toc" aria-label="Sections">
-      <a href="#features">What it does</a>
-      <a href="#how">How it works</a>
-      <a href="#can">Talking to the car</a>
-      <a href="#record">When it records</a>
-      <a href="#dash">The tablet: CarDash</a>
-      <a href="#linux">Linux under the hood</a>
+    <p class="lede">The car project has four sections. CANopy, the data hub in the car, listens and records. A simulator, fitted to the logged drives, drives a copy of the car on real map roads. A game controller drives that simulator today, and an auto-driving planner is meant to use the same path later. Each section below says plainly what works and what is still a plan.</p>
+    <p class="byline"><b>Jaron Wilson</b><br><span>CANopy is our CSCN 345 group project with Xin Wales and Blake McLaughlin, December 2026.</span></p>
+
+    <nav class="parts" aria-label="Project sections">
+      <a href="#canopy"><span class="n">1</span><b>CANopy</b><span class="st ok">Working</span><span class="d">The read-only data hub: CAN, cameras, GPS, the CarDash tablet, upload, drive player.</span></a>
+      <a href="#sim"><span class="n">2</span><b>Simulator</b><span class="st">Experimental</span><span class="d">The Mazda3, fitted from its own drives, on real map roads. Sends Mazda-format CAN.</span></a>
+      <a href="#controller"><span class="n">3</span><b>Controller drive</b><span class="st ok">Working</span><span class="d">A Steam Controller drives the simulator through one command message. Simulator only.</span></a>
+      <a href="#auto"><span class="n">4</span><b>Auto-driving</b><span class="st plan">Plan</span><span class="d">Perception and planning on recorded drives and in the simulator first. The car does not drive itself.</span></a>
     </nav>
-    <div class="tiles">
-      <div class="tile"><div class="v">500 <small>kbit/s</small></div><div class="k">CAN bus speed, read at the OBD-II port</div></div>
-      <div class="tile"><div class="v" id="t-fps">237 <small>frames/s</small></div><div class="k">messages heard on the bus while driving</div></div>
-      <div class="tile"><div class="v">5</div><div class="k">programs run by one systemd unit on the Pi</div></div>
-      <div class="tile"><div class="v">3</div><div class="k">signals that decide "the car is on"</div></div>
-    </div>
   </header>
 
+  <section id="connect" aria-labelledby="connect-h">
+    <h2 id="connect-h" class="minor">How the sections connect</h2>
+    <p>Anything that drives (the controller today, a planner later) sends the same small command message. Today that message only reaches the simulator; real actuators would come later, on separate hardware. CANopy sits alongside and only listens to the real car: nothing in it sends to the car.</p>
+    <p class="flow-lbl">Driving path</p>
+    <div class="flow" role="img" aria-label="Diagram: the Steam Controller, the keyboard and a future planner send one command message with a 300 millisecond watchdog. The message drives the simulator today, which sends Mazda-format CAN to the CarDash tablet. Real actuators on separate hardware are a later plan. Below, the real Mazda3 CAN bus feeds CANopy, which only listens and uploads drives home; the recorded drives fit the simulator's car model and are used to test perception.">
+      <div class="fcol">
+        <div class="fbox"><b>Steam Controller</b><span class="st ok">Working</span><small>sticks, triggers, gyro</small></div>
+        <div class="fbox"><b>Keyboard</b><span class="st ok">Working</span><small>in the simulator's page</small></div>
+        <div class="fbox dashed"><b>Planner</b><span class="st plan">Plan</span><small>auto-driving, later</small></div>
+      </div>
+      <div class="farrow" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h30M24 4l10 8-10 8"/></svg></div>
+      <div class="fcol">
+        <div class="fbox cmd"><b>One command message</b><small>steer, gas, brake, gear, signal, sent 10 to 50 times a second</small><small>No message for 300 ms: full brake</small><small>A person always overrides the planner</small></div>
+      </div>
+      <div class="farrow" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h30M24 4l10 8-10 8"/></svg></div>
+      <div class="fcol">
+        <div class="fbox"><b>Simulator</b><span class="st">Today</span><small>the fitted Mazda3 on real map roads, sends Mazda-format CAN to CarDash</small></div>
+        <div class="fbox dashed"><b>Real actuators</b><span class="st plan">Later</span><small>separate hardware, kill switch, torque a driver can overpower, closed lot</small></div>
+      </div>
+    </div>
+    <p class="flow-lbl">Read-only data path, alongside</p>
+    <div class="flow ro">
+      <div class="fbox"><b>Real Mazda3</b><small>its CAN bus</small></div>
+      <div class="farrow" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h30M24 4l10 8-10 8"/></svg></div>
+      <div class="fbox"><b>CANopy</b><span class="st ok">Listens only</span><small>logs CAN, cameras, GPS; never sends to the car</small></div>
+      <div class="farrow" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h30M24 4l10 8-10 8"/></svg></div>
+      <div class="fbox"><b>Drives at home</b><small>drive player, object detection, sign reading</small></div>
+      <div class="farrow" aria-hidden="true"><svg viewBox="0 0 40 24"><path d="M2 12h30M24 4l10 8-10 8"/></svg></div>
+      <div class="fbox"><b>Feeds the rest</b><small>recorded drives fit the simulator's car model and test perception</small></div>
+    </div>
+  </section>
+
+  <section id="canopy" class="part" aria-labelledby="canopy-h">
+    <div class="part-head">
+      <span class="pn">Section 1</span>
+      <h2 id="canopy-h">CANopy: the data hub <span class="st ok">Working</span></h2>
+      <p class="lede">A Raspberry Pi running Linux rides in the car. It listens to the car's own network (the CAN bus), records two cameras, GPS and motion while the car is on, feeds a dashboard tablet, and uploads every drive to a PC at home when the car is parked. It is read-only: it never sends anything to the car.</p>
+      <nav class="toc" aria-label="CANopy sections">
+        <a href="#features">What it does</a>
+        <a href="#how">How it works</a>
+        <a href="#can">Talking to the car</a>
+        <a href="#record">When it records</a>
+        <a href="#dash">The tablet: CarDash</a>
+        <a href="#linux">Linux under the hood</a>
+      </nav>
+      <div class="tiles">
+        <div class="tile"><div class="v">500 <small>kbit/s</small></div><div class="k">CAN bus speed, read at the OBD-II port</div></div>
+        <div class="tile"><div class="v" id="t-fps">237 <small>frames/s</small></div><div class="k">messages heard on the bus while driving</div></div>
+        <div class="tile"><div class="v">5</div><div class="k">programs run by one systemd unit on the Pi</div></div>
+        <div class="tile"><div class="v">3</div><div class="k">signals that decide "the car is on"</div></div>
+      </div>
+    </div>
+
   <section id="features">
-    <h2>What it does</h2>
-    <p>Everything CANopy does today, in the car and at home, plus what comes next. Items marked <span class="st">Experimental</span> work but are early. Items marked <span class="st plan">Plan</span> are designed or written down, not built.</p>
+    <h3 class="sec">What it does</h3>
+    <p>Everything CANopy does today, in the car and at home, plus what comes next. Items marked <span class="st">Experimental</span> work but are early. Items marked <span class="st plan">Plan</span> are designed or written down, not built. The simulator, the controller drive and auto-driving have their own sections further down.</p>
 
-    <h3 class="group">In the car</h3>
+    <h4 class="group">In the car</h4>
     <div class="feat">
-      <div class="card"><h4>Listen-only CAN logging</h4><p>A Wi-Fi CAN board on the OBD-II port runs our own firmware and only listens. The Pi logs every frame, hundreds a second, and never sends anything to the car.</p></div>
-      <div class="card"><h4>Live decoding</h4><p>Speed, RPM, gas pedal, brake switch and brake pressure, steering angle, gear and shift lever, manual mode, SPORT mode, turn signals and hazards, cruise state and set speed, door locks and open doors. Old values show as unknown, never as live.</p></div>
-      <div class="card"><h4>Live CAN viewer</h4><p>A web page on the Pi shows the latest frame of every ID in hex, with the bytes that matter highlighted and what they mean. The tablet has the same screen.</p></div>
-      <div class="card"><h4>Two cameras</h4><p>A front and a rear USB camera, recorded as JPEG frames with timestamps. The tablet gets a low-latency live view of both.</p></div>
-      <div class="card"><h4>GPS, motion and more</h4><p>The ADAS Cam phone app logs GPS, motion (IMU), battery and its own copy of the CAN. A Pixel Watch adds heart rate, and the song playing is logged too. The tablet sends its GPS when the phone is not there.</p></div>
-      <div class="card"><h4>Records on its own</h4><p>Every 10 seconds the Pi decides if the car is on: CAN on the Pi, CAN seen by the phone or tablet, or a phone or tablet moving. You can also press Record or Stop on the tablet.</p></div>
-      <div class="card"><h4>Pi health</h4><p>Every 10 seconds the Pi logs CPU, temperature, clock, throttling, memory, disk and camera frame rates into the drive. The tablet shows a warning when something is wrong.</p></div>
-      <div class="card"><h4>Wi-Fi that switches itself</h4><p>Phone hotspot while driving, the Pi's own access point without the phone, home Wi-Fi when parked, and a private VPN to reach the Pi from anywhere.</p></div>
-      <div class="card"><h4>CarDash tablet</h4><p>A full dashboard app with gauges, speed limits, navigation, live cameras and the record button. <a href="#dash">Every tablet feature is below.</a></p></div>
-      <div class="card"><h4>3D-printed dash mount</h4><p>A slide-in sleeve for the Galaxy Tab S10 Lite, printed in PETG, now on version 3, with a thumb notch to pull it out.</p></div>
+      <div class="card"><h5>Listen-only CAN logging</h5><p>A Wi-Fi CAN board on the OBD-II port runs our own firmware and only listens. The Pi logs every frame, hundreds a second, and never sends anything to the car.</p></div>
+      <div class="card"><h5>Live decoding</h5><p>Speed, RPM, gas pedal, brake switch and brake pressure, steering angle, gear and shift lever, manual mode, SPORT mode, turn signals and hazards, cruise state and set speed, door locks and open doors. Old values show as unknown, never as live.</p></div>
+      <div class="card"><h5>Live CAN viewer</h5><p>A web page on the Pi shows the latest frame of every ID in hex, with the bytes that matter highlighted and what they mean. The tablet has the same screen.</p></div>
+      <div class="card"><h5>Two cameras</h5><p>A front and a rear USB camera, recorded as JPEG frames with timestamps. The tablet gets a low-latency live view of both.</p></div>
+      <div class="card"><h5>GPS, motion and more</h5><p>The ADAS Cam phone app logs GPS, motion (IMU), battery and its own copy of the CAN. A Pixel Watch adds heart rate, and the song playing is logged too. The tablet sends its GPS when the phone is not there.</p></div>
+      <div class="card"><h5>Records on its own</h5><p>Every 10 seconds the Pi decides if the car is on: CAN on the Pi, CAN seen by the phone or tablet, or a phone or tablet moving. You can also press Record or Stop on the tablet.</p></div>
+      <div class="card"><h5>Pi health</h5><p>Every 10 seconds the Pi logs CPU, temperature, clock, throttling, memory, disk and camera frame rates into the drive. The tablet shows a warning when something is wrong.</p></div>
+      <div class="card"><h5>Wi-Fi that switches itself</h5><p>Phone hotspot while driving, the Pi's own access point without the phone, home Wi-Fi when parked, and a private VPN to reach the Pi from anywhere.</p></div>
+      <div class="card"><h5>CarDash tablet</h5><p>A full dashboard app with gauges, speed limits, navigation, live cameras and the record button. <a href="#dash">Every tablet feature is below.</a></p></div>
+      <div class="card"><h5>3D-printed dash mount</h5><p>A slide-in sleeve for the Galaxy Tab S10 Lite, printed in PETG, now on version 3, with a thumb notch to pull it out.</p></div>
     </div>
 
-    <h3 class="group">At home</h3>
+    <h4 class="group">At home</h4>
     <div class="feat">
-      <div class="card"><h4>Automatic upload</h4><p><code>hub_sync.py</code> sends each drive to the PC in 4 MB pieces that resume after a break. The Pi deletes a drive only after the PC has every byte.</p></div>
-      <div class="card"><h4>Drive Hub</h4><p>One front door on the PC with tabs for Drives, Live, Detections and Signs, and DashScan, plus the status of each background worker.</p></div>
-      <div class="card"><h4>Drive player</h4><p>Both cameras in sync with the map and the CAN readouts: speed, brake, steering wheel, gear, turn signals. It also shows the raw CAN frames at the playhead, the Pi health card and the limit the tablet showed.</p></div>
-      <div class="card"><h4>Object detection</h4><p>A YOLO model runs on the PC's GPU over every drive and draws boxes in the drive player.</p></div>
-      <div class="card"><h4>Speed-limit signs</h4><p>A second GPU worker finds speed-limit signs in the front camera, reads the number, and lines it up with the OpenStreetMap limit for that road.</p></div>
-      <div class="card"><h4>Review tools</h4><p>A person approves or rejects each found sign and traffic light. Approved boxes become training data for a better detector, and approved signs become speed-limit fixes for the map.</p></div>
-      <div class="card"><h4>Replay for testing</h4><p>Any recorded drive can play back as if the car were live: a stand-in Pi for the tablet, and a CAN log replayer. The demo on this page works the same way.</p></div>
-      <div class="card"><h4>OBD2 decode tutorial <span class="st">Experimental</span></h4><p>A phone wizard for any car: it asks you to press the brake, turn the wheel or shift while parked, listens to the bus, and ranks which bits changed with you. Confirmed signals save as a DBC file. Tested on 15 recorded drives, not yet part of the live hub.</p></div>
-      <div class="card"><h4>Car simulator <span class="st">Experimental</span></h4><p>A model of this Mazda3 fitted from its own logged drives (steering ratio 15.8 to 1) drives in a 3D world built from OpenStreetMap. An AI agent or a person picks a destination and drives there. One car, no traffic yet.</p></div>
-      <div class="card"><h4>DashScan <span class="st">Experimental</span></h4><p>Photograph the dashboard with a phone, and the PC builds a 3D mesh in millimetres to design a mount that follows the dash.</p></div>
+      <div class="card"><h5>Automatic upload</h5><p><code>hub_sync.py</code> sends each drive to the PC in 4 MB pieces that resume after a break. The Pi deletes a drive only after the PC has every byte.</p></div>
+      <div class="card"><h5>Drive Hub</h5><p>One front door on the PC with tabs for Drives, Live, Detections and Signs, and DashScan, plus the status of each background worker.</p></div>
+      <div class="card"><h5>Drive player</h5><p>Both cameras in sync with the map and the CAN readouts: speed, brake, steering wheel, gear, turn signals. It also shows the raw CAN frames at the playhead, the Pi health card and the limit the tablet showed.</p></div>
+      <div class="card"><h5>Object detection</h5><p>A YOLO model runs on the PC's GPU over every drive and draws boxes in the drive player.</p></div>
+      <div class="card"><h5>Speed-limit signs</h5><p>A second GPU worker finds speed-limit signs in the front camera, reads the number, and lines it up with the OpenStreetMap limit for that road.</p></div>
+      <div class="card"><h5>Review tools</h5><p>A person approves or rejects each found sign and traffic light. Approved boxes become training data for a better detector, and approved signs become speed-limit fixes for the map.</p></div>
+      <div class="card"><h5>Replay for testing</h5><p>Any recorded drive can play back as if the car were live: a stand-in Pi for the tablet, and a CAN log replayer. The demo on this page works the same way.</p></div>
+      <div class="card"><h5>OBD2 decode tutorial <span class="st">Experimental</span></h5><p>A phone wizard for any car: it asks you to press the brake, turn the wheel or shift while parked, listens to the bus, and ranks which bits changed with you. Confirmed signals save as a DBC file. Tested on 15 recorded drives, not yet part of the live hub.</p></div>
+      <div class="card"><h5>Feeds the simulator</h5><p>The logged drives are what the car simulator is fitted from. <a href="#sim">See section 2.</a></p></div>
+      <div class="card"><h5>DashScan <span class="st">Experimental</span></h5><p>Photograph the dashboard with a phone, and the PC builds a 3D mesh in millimetres to design a mount that follows the dash.</p></div>
     </div>
 
-    <h3 class="group">What's next</h3>
+    <h4 class="group">What's next</h4>
     <div class="feat">
-      <div class="card"><h4>More cameras, more Pis <span class="st plan">Plan</span></h4><p>Several Pis working together, with more cameras of more types around the car.</p></div>
-      <div class="card"><h4>Thermal camera for deer <span class="st plan">Plan</span></h4><p>A thermal camera in a sealed outside pod to spot warm animals past the headlights, with an alert on the tablet. Pods are designed in CAD; no camera is bought yet.</p></div>
-      <div class="card"><h4>Driver assistance <span class="st plan">Plan</span></h4><p>Warnings on the tablet built from the cameras and the CAN data. A research planner already runs offline over recorded drives, for study only.</p></div>
-      <div class="card"><h4>Early autonomy tests <span class="st">Experimental</span></h4><p>One test so far: a hardcoded 5 mph circle in an empty lot, on separate hardware. CANopy itself never sends on CAN. Next tests need simulation first, a closed lot, a safety driver and a physical kill switch.</p></div>
-      <div class="card"><h4>Sturdier hardware <span class="st plan">Plan</span></h4><p>Hardware H.264 video to cut about 28 GB an hour, a real car power supply, a clock that survives power loss, and an OS that is safe from sudden power cuts.</p></div>
+      <div class="card"><h5>More cameras, more Pis <span class="st plan">Plan</span></h5><p>Several Pis working together, with more cameras of more types around the car.</p></div>
+      <div class="card"><h5>Thermal camera for deer <span class="st plan">Plan</span></h5><p>A thermal camera in a sealed outside pod to spot warm animals past the headlights, with an alert on the tablet. Pods are designed in CAD; no camera is bought yet.</p></div>
+      <div class="card"><h5>Driver assistance <span class="st plan">Plan</span></h5><p>Warnings on the tablet built from the cameras and the CAN data. A research planner already runs offline over recorded drives, for study only.</p></div>
+      <div class="card"><h5>Stays read-only</h5><p>CANopy keeps only listening. Anything that would send to the car belongs to its own section, on its own hardware. <a href="#auto">See auto-driving.</a></p></div>
+      <div class="card"><h5>Sturdier hardware <span class="st plan">Plan</span></h5><p>Hardware H.264 video to cut about 28 GB an hour, a real car power supply, a clock that survives power loss, and an OS that is safe from sudden power cuts.</p></div>
     </div>
   </section>
 
   <section id="how">
-    <h2>How it works</h2>
+    <h3 class="sec">How it works</h3>
     <p>Everything in the car talks to the Pi over Wi-Fi or USB. The Pi stores each drive in a folder, and when the car is home it uploads the folder to a PC, which runs object detection and a drive player.</p>
     <ul>
       <li><strong>In the car:</strong> a Wi-Fi CAN board on the OBD-II port, a front and a rear USB camera, a phone (hotspot, GPS, motion), the Pi, and the CarDash tablet.</li>
@@ -327,7 +424,7 @@
       <figcaption>The whole system. <a class="open" href="img/01-system-overview.svg" target="_blank" rel="noopener">Open full size</a> to zoom on a phone.</figcaption>
     </figure>
 
-    <h3>How a frame gets recorded</h3>
+    <h4>How a frame gets recorded</h4>
     <p>The camera already compresses each frame to JPEG, so the Pi never re-encodes video. It only cuts the stream into frames, stamps the time, and appends them to the drive folder. The Pi deletes a drive only after the PC holds a copy at least as big.</p>
     <figure class="diag tall">
       <img src="img/07-how-a-frame-gets-recorded.svg" width="450" height="974" loading="lazy" alt="One camera frame: USB webcam (MJPEG made in the camera), ffmpeg copy, rgb_cams.py splits JPEGs and adds a timestamp, HTTP POST to brain/server.py, written to the drive folder, uploaded by hub_sync.py in 4 MB resumable pieces to the PC receiver, then shown in the drive player and deleted on the Pi.">
@@ -336,11 +433,11 @@
   </section>
 
   <section id="can">
-    <h2>Talking to the car</h2>
+    <h3 class="sec">Talking to the car</h3>
     <p>Every computer in the car (engine, brakes, steering, body) shares two wires called the <strong>CAN bus</strong>. Each message is tiny: an <strong>ID</strong> that says <em>what</em> the data is, and up to 8 bytes. Everyone hears everything, and most messages repeat 10 to 50 times a second.</p>
     <p>Mazda does not publish what the IDs mean, so we decoded them ourselves: log a drive, press the brake or flip the turn signal, see which bytes move, then check against GPS speed and heading.</p>
 
-    <h3>Replay: one minute of a real drive</h3>
+    <h4>Replay: one minute of a real drive</h4>
     <div class="replay" id="replay" aria-label="CAN replay">
       <div class="rp-top"><span>Decoded live from CAN</span><span class="badge" id="rp-badge">Real drive, 60 s</span></div>
       <div class="tabs" role="tablist" aria-label="Replay view">
@@ -458,7 +555,7 @@
     <p style="font-size:14px;color:var(--muted)" id="data-note">Real data: 60 seconds from the middle of one of our logged drives (slowing down, a stop with the left signal on, a left turn, speeding up). Decoded with the same formulas as the Pi's CAN logger. Time is relative to the start of the clip; no GPS, date or time of day is included. The road and map are a made-up demo route on public roads at Liberty University, drawn to match the clip's shape, not where the drive happened. In the car view the front wheels turn 2.5 times more than real so you can see them.</p>
     <p style="font-size:13px;color:var(--muted)">Privacy: this page has no trackers or analytics and loads everything from this site, with one exception: the Dashboard map fetches tiles from OpenStreetMap's tile server when you open that tab.</p>
 
-    <h3>The IDs behind it</h3>
+    <h4>The IDs behind it</h4>
     <p>The bytes below are the real frames at the replay's current moment. The highlighted bytes are the ones each signal is read from.</p>
     <div class="tbl-wrap">
       <table class="ids">
@@ -480,7 +577,7 @@
   </section>
 
   <section id="record">
-    <h2>When does it record?</h2>
+    <h3 class="sec">When does it record?</h3>
     <p>The Pi has constant power, so it has to decide by itself when the car is on. Every 10 seconds <code>hub_net.py</code> combines three signals. Any one is enough. Try it:</p>
     <div class="sig" id="sig">
       <label><input type="checkbox" data-r="Pi CAN"><div><b>The Pi hears CAN</b><span>The logger on the Pi is connected to the CAN board and frames are arriving.</span></div></label>
@@ -501,16 +598,16 @@
   </section>
 
   <section id="dash">
-    <h2>The tablet: CarDash</h2>
+    <h3 class="sec">The tablet: CarDash</h3>
     <p>CarDash is our own Android app on a tablet mounted on the dash (version 0.6.4 today). It reads the decoded CAN from the Pi, the phone or the board, and talks to the Pi for recording, cameras and status. The map fills one side; speed, limits and gauges sit beside it. It only ever reads from the car.</p>
     <figure class="shot">
       <img src="img/cardash-dash-800.webp" srcset="img/cardash-dash-800.webp 800w, img/cardash-dash-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="500" loading="lazy" alt="CarDash tablet layout on a test build with no location shown: a Where to? search button and a microphone button over a blank map; a speed card with a green left turn arrow, 37 mph, gear D4 and a SPORT chip, and a Speed Limit 45 sign marked seen by the camera; on the right the time, a Pi status chip, the drive timer, a front camera box with a PiP button, gas at 22 percent and brake at 0 percent, cruise ready with 45 mph set, 2,150 rpm, steering 4 degrees, an empty trip row, and a music card asking for notification access.">
       <figcaption>The tablet layout (test build, no location shown): turn arrow, speed, gear and SPORT mode, a speed-limit sign the camera just read, voice and text search, the front camera box with picture-in-picture, gas and brake, cruise, RPM, steering, trip and music.</figcaption>
     </figure>
 
-    <h3>Everything on the tablet</h3>
+    <h4>Everything on the tablet</h4>
     <div class="feat">
-      <div class="card"><h4>Gauges</h4><ul>
+      <div class="card"><h5>Gauges</h5><ul>
         <li>Big speed in mph or km/h (tap to switch). It turns orange at 5 over the limit and red at 10 over.</li>
         <li>Gear chip (D4, M3, P, R, N) with SPORT or NORMAL mode.</li>
         <li>Turn arrows that flash with the real signals, and hazards.</li>
@@ -518,14 +615,14 @@
         <li>RPM arc, steering wheel angle, and cruise: off, ready, or engaged with the set speed.</li>
         <li>Shift hints: up, down, or use the paddles for engine braking downhill.</li>
       </ul></div>
-      <div class="card"><h4>Speed limits</h4><ul>
+      <div class="card"><h5>Speed limits</h5><ul>
         <li>A US-style limit sign from OpenStreetMap for the road you are on.</li>
         <li>Reads real speed-limit signs from the Pi's front camera, on the tablet itself (about 3 frames a second, no cloud).</li>
         <li>A read sign beats the map until the road changes. Signs are remembered for next time.</li>
         <li>School-zone flag, and yellow ramp speeds shown as advice, never as the limit.</li>
         <li>Limits ahead on your route, and a per-drive log of what it showed and why.</li>
       </ul></div>
-      <div class="card"><h4>Navigation</h4><ul>
+      <div class="card"><h5>Navigation</h5><ul>
         <li>"Where to?" search, or say it: voice search reads back the results and you answer "two" or "go".</li>
         <li>Route choices: fastest, shortest, fewest school zones, or avoid slow roads, each with its speed-limit range.</li>
         <li>"How are you feeling?" picks a calmer or quicker route (an estimate, labelled so).</li>
@@ -533,47 +630,47 @@
         <li>A short clip of the next junction from one of your own past drives.</li>
         <li>Live distance, time and arrival; it reroutes if you leave the line.</li>
       </ul></div>
-      <div class="card"><h4>Works with Google Maps</h4><ul>
+      <div class="card"><h5>Works with Google Maps</h5><ul>
         <li>Share a place from Google Maps to CarDash and it starts its own route there.</li>
         <li>Shows Google Maps' next turn on CarDash's own map (opt-in).</li>
         <li>Hands a place to Google Maps or Waze in split screen, with a compact gauge layout beside it.</li>
         <li>Offline maps download on home Wi-Fi for the area and your routes.</li>
       </ul></div>
-      <div class="card"><h4>Cameras</h4><ul>
+      <div class="card"><h5>Cameras</h5><ul>
         <li>Live front camera from the Pi, with a small view of the other camera in a corner.</li>
         <li>Tap the small view to swap, drag it to any corner. In reverse the rear camera takes over.</li>
         <li>Live video only on the car's own Wi-Fi, so it does not eat mobile data.</li>
       </ul></div>
-      <div class="card"><h4>The Pi, from the dash</h4><ul>
+      <div class="card"><h5>The Pi, from the dash</h5><ul>
         <li>Record and Stop, with the reason when the Pi is not recording.</li>
         <li>A warning icon when the Pi runs hot or is short on power; tap for details.</li>
         <li>Finds the Pi by itself, with a connection checker that tests every service.</li>
         <li>A CAN screen with the live frames, the bytes that matter, and their meaning.</li>
         <li>Sends the tablet's GPS to the Pi, so a drive without the phone still has a track.</li>
       </ul></div>
-      <div class="card"><h4>Trip and music</h4><ul>
+      <div class="card"><h5>Trip and music</h5><ul>
         <li>Trip: drive time, distance, average and top speed, time on cruise, brake presses, hard brakes, max gas, New trip. It survives rotation and restarts.</li>
         <li>Music: now playing with back, play and next.</li>
       </ul></div>
-      <div class="card"><h4>Parked</h4><ul>
+      <div class="card"><h5>Parked</h5><ul>
         <li>Find my car: where you parked, how far, a compass arrow, camera snapshots and a note, all kept on the tablet.</li>
         <li>Test mode: replay a recorded drive from the PC, or a demo drive, through the real app while parked.</li>
         <li>Sunlight theme that switches on its own from the light sensor.</li>
         <li>Layouts for tablet, phone (portrait and landscape) and split screen.</li>
       </ul></div>
-      <div class="card"><h4>Driver monitor <span class="st">Experimental</span></h4><ul>
+      <div class="card"><h5>Driver monitor <span class="st">Experimental</span></h5><ul>
         <li>Off by default. Uses the tablet's front camera to notice eyes off the road and warns with a tone.</li>
         <li>Runs on the tablet only. Nothing is recorded, stored or sent.</li>
       </ul></div>
     </div>
 
-    <h3>Live in your browser</h3>
+    <h4>Live in your browser</h4>
     <p>The <a href="#replay" id="open-dash">Dashboard tab in the replay</a> draws the same layout live from the real CAN clip.</p>
     <figure class="shot">
       <a class="shotlink" href="#replay" id="open-dash-img"><img src="img/dash-live-800.webp" srcset="img/dash-live-800.webp 800w, img/dash-live-1400.webp 1400w" sizes="(min-width: 900px) 864px, 100vw" width="800" height="418" loading="lazy" alt="The live dashboard view at the stop: 0 mph with the left signal on and the brake at 28 percent, about 550 rpm, steering +3 degrees, and the car marker on the demo route at Liberty University, with the route ahead drawn dark and the part already driven drawn light."><span>Open it live</span></a>
       <figcaption>The live dashboard, stopped at the light with the left signal on. Map: demo route at Liberty University (illustrative), &copy; OpenStreetMap contributors.</figcaption>
     </figure>
-    <h3>The real app, fed a replayed drive</h3>
+    <h4>The real app, fed a replayed drive</h4>
     <p style="font-size:15px;color:var(--muted)">CarDash 0.6.0 in an Android tablet emulator, fed the same 60 s CAN clip as the replay above through a stand-in for the Pi hub, with simulated GPS on the Liberty University demo route. The clock is hidden.</p>
     <div class="cols two">
       <figure class="shot">
@@ -595,7 +692,7 @@
   </section>
 
   <section id="linux">
-    <h2>Linux under the hood</h2>
+    <h3 class="sec">Linux under the hood</h3>
     <p>A Raspberry Pi 4 (8 GB) on Debian 12 with a 128 GB microSD card. One systemd unit, <code>car-hub.service</code>, starts the whole hub after NetworkManager, runs as a normal user, and restarts on failure. Everything sits in one cgroup, so one <code>systemctl stop car-hub</code> stops it all.</p>
     <div class="tree"><span class="c">firmware -&gt; kernel -&gt; systemd (PID 1)</span>
  |- fake-hwclock    <span class="c"># no RTC: last saved time</span>
@@ -609,7 +706,7 @@
      |- canwatch.py     <span class="c"># :8990 CAN logger</span>
      `- hub_sync.py     <span class="c"># upload to the PC</span></div>
 
-    <h3>Ports</h3>
+    <h4>Ports</h4>
     <div class="tbl-wrap">
       <table class="ports">
         <thead><tr><th>Port</th><th>Where</th><th>What</th></tr></thead>
@@ -624,20 +721,108 @@
       </table>
     </div>
 
-    <h3>Networks</h3>
+    <h4>Networks</h4>
     <div class="cols two">
-      <div class="card"><h3>Phone hotspot</h3><p>While driving: internet and VPN. The CAN board joins it too.</p></div>
-      <div class="card"><h3>The Pi's own access point</h3><p>Driving without the phone. NetworkManager runs DHCP and NAT on <code>10.42.0.1</code>. Must be WPA2 only or the CAN board will not join.</p></div>
-      <div class="card"><h3>Home Wi-Fi</h3><p>Parked: upload to the PC (LAN first, about 4x faster than the VPN) and remote access.</p></div>
-      <div class="card"><h3>Tailscale VPN</h3><p>The Pi, PC, tablet and phone share one private mesh, so the Pi is reachable over SSH from anywhere with internet.</p></div>
+      <div class="card"><h5>Phone hotspot</h5><p>While driving: internet and VPN. The CAN board joins it too.</p></div>
+      <div class="card"><h5>The Pi's own access point</h5><p>Driving without the phone. NetworkManager runs DHCP and NAT on <code>10.42.0.1</code>. Must be WPA2 only or the CAN board will not join.</p></div>
+      <div class="card"><h5>Home Wi-Fi</h5><p>Parked: upload to the PC (LAN first, about 4x faster than the VPN) and remote access.</p></div>
+      <div class="card"><h5>Tailscale VPN</h5><p>The Pi, PC, tablet and phone share one private mesh, so the Pi is reachable over SSH from anywhere with internet.</p></div>
     </div>
     <p class="note" style="margin-top:16px">Lesson learned: the CAN logger once started before Wi-Fi was up and never found the board. <code>After=NetworkManager</code> only waits for NetworkManager to <em>start</em>, not for Wi-Fi to connect, so every program now retries on its own.</p>
   </section>
+  </section>
+
+  <section id="sim" class="part" aria-labelledby="sim-h">
+    <div class="part-head">
+      <span class="pn">Section 2</span>
+      <h2 id="sim-h">Simulator: the Mazda3 on real map roads <span class="st">Experimental</span></h2>
+      <p class="lede">A simulated copy of this Mazda3, built from its own logged drives, drives in a 3D world made from OpenStreetMap: real roads, buildings and posted speed limits. It is where the controller drive and the auto-driving planner get tried first.</p>
+    </div>
+    <div class="split">
+      <div class="feat one">
+        <div class="card"><h5>Fitted from real drives</h5><p>About 100 minutes of logged drives with CAN data set the numbers: a steering ratio of 15.8 to 1, a 2.70 m wheelbase, 471 degrees of steering lock, a 0.3 s gas pedal lag, about 2.4 m/s&sup2; of full braking, and the gear ratios for RPM.</p></div>
+        <div class="card"><h5>Checked on a drive it never saw</h5><p>Fit the model without one drive, then replay that drive: the path stays within 4 m after 30 seconds, about the size of GPS noise. Speed is the weak part, about 2 m/s off on average over 30 seconds.</p></div>
+        <div class="card"><h5>Real map, real rules</h5><p>Roads, buildings and speed limits come from OpenStreetMap. Every step checks for hitting a building, leaving the road, speeding and arriving.</p></div>
+        <div class="card"><h5>Three ways to drive</h5><p>Autopilot follows a planned route at the posted limit: it reached 8 of 8 random trips of 1.6 to 4.6 km without a collision, with short off-road moments at sharp junctions. An AI model can choose high-level actions. Manual drive, new, takes the controller or the keyboard, with P, R, N and D.</p></div>
+        <div class="card"><h5>Speaks the car's language</h5><p>The simulated car sends the same CAN messages as the real Mazda3 (0x202 speed, RPM and gas; 0x086 steering; 0x415 and 0x078 brake; 0x09A signals; 0x228 lever and gear) in the CAN board's own stream format, so the CarDash tablet can be pointed at the simulator like at a replayed drive.</p></div>
+        <div class="card"><h5>Parking practice <span class="st">Experimental</span></h5><p>A more detailed 3D copy of one parking lot, built from aerial photos, elevation data and the painted stall lines, lets the car plan and back into a chosen stall. A park only counts if the car ends inside the lines.</p></div>
+        <div class="card"><h5>Not done yet</h5><p>No other traffic, pedestrians, traffic lights or lanes yet (the car drives the road's centre line), the ground is flat and buildings are boxes. Hard emergency braking is not in the logged data, so it is not fitted.</p></div>
+      </div>
+      <figure class="shot sticky">
+        <img src="img/sim-drive-800.webp" srcset="img/sim-drive-800.webp 800w, img/sim-drive-1028.webp 1028w" sizes="(min-width: 1000px) 46vw, 100vw" width="800" height="669" loading="lazy" alt="The simulator in manual drive mode: a red box-shaped car seen from behind on a grey road through green ground, with grey box buildings on the horizon. The panel in the corner shows 21 km/h, 13 mph, a speed-limit circle reading 25, status ok, no hits, no off-road time, no speeding, gear D1 with the right signal arrow lit, and driver: synthetic.">
+        <figcaption>Manual drive mode: 21 km/h (13 mph) in D1 with the right signal on, under the road's posted limit from the map. For this picture a scripted test input stands in for the controller, so the panel says "driver: synthetic". The road name and the map are cut out.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="controller" class="part" aria-labelledby="controller-h">
+    <div class="part-head">
+      <span class="pn">Section 3</span>
+      <h2 id="controller-h">Controller drive: a Steam Controller drives the simulator <span class="st ok">Working</span> <span class="st plan">Simulator only</span></h2>
+      <p class="lede">Built on December 9, 2026: drive the simulated Mazda3 yourself with a Steam Controller, like a sample drive. The controller program talks only to the simulator. Nothing here sends anything to the car, the CAN board or the Pi.</p>
+    </div>
+    <div class="split">
+      <div>
+        <figure class="pad">
+          <svg viewBox="0 0 560 310" role="img" aria-label="Controller layout, simplified: left trigger brake, right trigger gas, left bumper left signal, right bumper right signal, left stick or tilt steers, View is hazards, Menu resets the car, A is drive, B is reverse, X is neutral, Y is park.">
+            <path class="body" d="M150 70 H410 C470 70 505 110 520 170 C535 240 520 300 470 300 C430 300 410 265 385 250 H175 C150 265 130 300 90 300 C40 300 25 240 40 170 C55 110 90 70 150 70 Z"/>
+            <rect class="btn" x="110" y="38" width="80" height="22" rx="8"/><rect class="btn" x="370" y="38" width="80" height="22" rx="8"/>
+            <rect class="btn" x="98" y="62" width="104" height="12" rx="6"/><rect class="btn" x="358" y="62" width="104" height="12" rx="6"/>
+            <circle class="stick" cx="150" cy="150" r="30"/><circle class="btn" cx="150" cy="150" r="14"/>
+            <circle class="btn" cx="250" cy="130" r="9"/><circle class="btn" cx="310" cy="130" r="9"/>
+            <circle class="abxy" cx="410" cy="195" r="14"/><circle class="abxy" cx="440" cy="165" r="14"/><circle class="abxy" cx="380" cy="165" r="14"/><circle class="abxy" cx="410" cy="135" r="14"/>
+            <text class="k" x="410" y="200">A</text><text class="k" x="440" y="170">B</text><text class="k" x="380" y="170">X</text><text class="k" x="410" y="140">Y</text>
+            <text class="l" x="150" y="28">LT brake</text><text class="l" x="410" y="28">RT gas</text>
+            <text class="l s" x="150" y="96">LB left signal</text><text class="l s" x="410" y="96">RB right signal</text>
+            <text class="l" x="150" y="205">Left stick steers</text><text class="l s" x="150" y="222">(or tilt, like a wheel)</text>
+            <text class="l s" x="250" y="160">View</text><text class="l s" x="250" y="175">hazards</text><text class="l s" x="310" y="160">Menu</text><text class="l s" x="310" y="175">reset</text>
+            <text class="l s" x="410" y="230">A drive, B reverse</text><text class="l s" x="410" y="246">X neutral, Y park</text>
+          </svg>
+          <figcaption>The controls (layout simplified). The keyboard works too: W and S for gas and brake, A and D to steer, 1 to 4 for P, R, N and D, Q and E for the signals.</figcaption>
+        </figure>
+        <div class="card" style="margin-top:12px"><h5>How it feels</h5><p>A small dead zone, a gentle curve near the centre, and a wheel that turns at a limited rate, so it steers like a wheel and not like a twitchy stick. In tilt mode, 75 degrees of tilt is full lock. A full right trigger gives 60 percent gas with a soft start. Shifting between P, R and D waits until the car has stopped, and reverse tops out at 20 km/h.</p></div>
+      </div>
+      <div class="feat one">
+        <div class="card"><h5>One command message</h5><p>Every driver sends the same small message, 10 to 50 times a second, even when nothing changes:</p>
+          <div class="tbl-wrap"><table class="ports msg">
+            <tbody>
+              <tr><td>steer</td><td>&minus;1 full left to 1 full right</td></tr>
+              <tr><td>throttle, brake</td><td>0 to 1</td></tr>
+              <tr><td>gear</td><td>P, R, N or D</td></tr>
+              <tr><td>signal</td><td>off, left, right or hazard</td></tr>
+              <tr><td>reset</td><td>counts up to put the car back at its start</td></tr>
+              <tr><td>active</td><td>hands on, or only keeping the link alive</td></tr>
+            </tbody>
+          </table></div>
+          <p>The controller program, the keyboard in the simulator page and, later, the planner all send it. Swapping the driver means swapping who sends it.</p></div>
+        <div class="card"><h5>Watchdogs</h5><p>If the controller is unplugged, out of range or (in tilt mode) its motion sensor goes quiet for 300 ms, the program sends gas 0 and full brake. If the simulator hears nothing from the driver for 300 ms, it brakes fully and holds the wheel. Tested: with the gas held and the program stopped, the car started braking within one 100 ms sample and went from 41 km/h to a stop.</p></div>
+        <div class="card"><h5>A person wins</h5><p>Whoever last sent an active command drives. A planner or a test script cannot take over from a person who was active in the last 2 seconds.</p></div>
+        <div class="card"><h5>Reading the controller</h5><p>The controller's USB receiver is read directly with the SDL 3 library, next to a running Steam, gyro included. Nothing to install, and no Steam or Windows settings changed.</p></div>
+        <div class="card"><h5>Tested</h5><p>32 automatic tests with scripted inputs (dead zone, curve, gears, signals, both watchdogs, takeovers, the CAN output), plus a scripted drive on the real map.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="auto" class="part" aria-labelledby="auto-h">
+    <div class="part-head">
+      <span class="pn">Section 4</span>
+      <h2 id="auto-h">Auto-driving: the plan <span class="st plan">Plan</span> <span class="st">Experimental</span></h2>
+      <p class="lede">The long-term goal: the car notices what is around it and plans its own path. It is a plan, tested step by step on recorded drives and in the simulator first.</p>
+      <p class="note warn"><b>The car does not drive itself.</b> Nothing on this page sends commands to the real car. CANopy only listens.</p>
+    </div>
+    <ol class="steps">
+      <li class="card"><h5>1. Learn from recorded drives <span class="st ok">Parts working</span></h5><p>Object detection and speed-limit sign reading already run over every drive at home, and reviewed boxes become training data. Perception and planning get tested on recorded drives first, against what the driver really did.</p></li>
+      <li class="card"><h5>2. Drive in the simulator <span class="st">Experimental</span></h5><p>The planner sends the same command message as the controller. The simulator's autopilot already drives random trips on the real map. A person can take over at any moment, and the 300 ms watchdog treats a planner like any other driver.</p></li>
+      <li class="card"><h5>3. Separate hardware for the real car <span class="st plan">Plan</span></h5><p>Never on CANopy. A separate device with a physical kill switch, a watchdog, and steering torque that a driver can overpower. First check: does this 2014 Mazda3's power steering, which has no factory lane keeping, accept steering commands over CAN at all?</p></li>
+      <li class="card"><h5>4. Closed lot only <span class="st plan">Plan</span></h5><p>Real-car tests only after the simulator, on a closed lot, at low speed, with a safety driver.</p></li>
+    </ol>
+    <div class="card" style="margin-top:12px"><h5>One early test <span class="st">Experimental</span></h5><p>On December 1, 2026, a hardcoded circle at about 5 mph in an empty lot, on separate improvised hardware, not CANopy. That setup will not be used again; the steps above replace it.</p></div>
+  </section>
 
   <footer>
-    <p><span class="code-later">Code: available after the presentation</span></p>
-    <p>CANopy by Jaron Wilson, Xin Wales and Blake McLaughlin. CSCN 345, December 2026.</p>
-    <p>Diagrams drawn by the authors from the project source. CarDash screenshots use demo values. The replay is real CAN data with all location and time of day removed.</p>
+    <p><span class="code-later">Code: private for now</span></p>
+    <p>The car project by Jaron Wilson. CANopy by Jaron Wilson, Xin Wales and Blake McLaughlin, CSCN 345, December 2026.</p>
+    <p>Diagrams drawn by the authors from the project source. CarDash screenshots use demo values. The replay is real CAN data with all location and time of day removed. The simulator screenshot has the road name and the map cut out.</p>
     <p>Demo route, road shapes and map tiles: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL). Map drawn with <a href="https://leafletjs.com">Leaflet</a> (BSD-2-Clause), served from this site.</p>
   </footer>
 </main>
